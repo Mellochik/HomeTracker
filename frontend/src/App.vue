@@ -34,7 +34,7 @@ onMounted(loadAll)
 <template>
   <div class="min-h-screen bg-background">
     <header class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <div class="flex items-center gap-2">
           <span class="text-xl">🏠</span>
           <span class="text-lg font-semibold tracking-tight">HomeTracker</span>
@@ -46,22 +46,23 @@ onMounted(loadAll)
             type="button"
             :class="
               cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3',
                 tab === t.id
                   ? 'bg-primary text-primary-foreground shadow'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
               )
             "
+            :title="t.label"
             @click="tab = t.id"
           >
             <component :is="t.icon" class="h-4 w-4" />
-            {{ t.label }}
+            <span class="hidden sm:inline">{{ t.label }}</span>
           </button>
         </nav>
       </div>
     </header>
 
-    <main class="mx-auto max-w-7xl px-4 py-6">
+    <main class="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6">
       <div
         v-if="store.loading && !store.records.length"
         class="py-20 text-center text-muted-foreground"
@@ -85,7 +86,7 @@ onMounted(loadAll)
       <div
         :class="
           cn(
-            'fixed bottom-4 right-4 z-[60] flex items-center gap-2 rounded-lg border px-4 py-3 text-sm shadow-lg transition-all',
+            'fixed bottom-4 right-3 z-[60] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-lg border px-4 py-3 text-sm shadow-lg transition-all sm:right-4',
             toast.visible
               ? 'translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-2 opacity-0',

@@ -2,15 +2,18 @@
 import { Chart, registerables, type ChartConfiguration } from "chart.js"
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
 
+import { chartTheme } from "@/lib/chart-theme"
+
 Chart.register(...registerables)
 
-/** Подписи осей, легенды и сетка под текущую тему */
+/** Подписи осей, легенды, сетка и шрифт под текущую тему */
 function applyChartTheme() {
-  const dark = document.documentElement.classList.contains("dark")
-  Chart.defaults.color = dark ? "#a3a3a3" : "#525252"
-  Chart.defaults.borderColor = dark
-    ? "rgba(255, 255, 255, 0.08)"
-    : "rgba(0, 0, 0, 0.08)"
+  const t = chartTheme()
+  Chart.defaults.color = t.tick
+  Chart.defaults.borderColor = t.grid
+  Chart.defaults.font.family =
+    getComputedStyle(document.body).fontFamily || "sans-serif"
+  Chart.defaults.font.size = 11
 }
 
 const props = defineProps<{

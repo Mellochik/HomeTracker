@@ -118,7 +118,7 @@ async function submit() {
           </Select>
         </div>
       </div>
-      <div class="grid grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="grid gap-1.5">
           <Label>ХВС, м³</Label>
           <Input v-model="form.hvs" type="number" step="0.001" min="0" placeholder="0.000" />

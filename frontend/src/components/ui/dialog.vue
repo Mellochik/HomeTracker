@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
         aria-modal="true"
         :class="
           cn(
-            'relative z-50 my-8 grid w-full max-w-lg gap-4 border bg-background p-6 shadow-lg sm:rounded-lg',
+            'relative z-50 my-4 grid w-full max-w-lg gap-4 border bg-background p-4 shadow-lg sm:my-8 sm:rounded-lg sm:p-6',
             props.class
           )
         "

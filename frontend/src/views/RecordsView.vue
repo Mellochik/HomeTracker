@@ -66,7 +66,7 @@ async function confirmDelete() {
 
     <!-- Панель инструментов -->
     <div class="flex flex-wrap items-center gap-2">
-      <Select v-model="yearFilter" class="w-40">
+      <Select v-model="yearFilter" class="w-36 sm:w-40">
         <option value="">Все годы</option>
         <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
       </Select>
@@ -79,7 +79,7 @@ async function confirmDelete() {
 
     <!-- Таблица -->
     <div class="rounded-xl border bg-card shadow-sm">
-      <Table>
+      <Table class="min-w-[880px]">
         <TableHeader>
           <TableRow class="hover:bg-transparent">
             <TableHead rowspan="2" class="w-[130px]">Период</TableHead>

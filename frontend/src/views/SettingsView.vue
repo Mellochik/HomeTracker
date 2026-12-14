@@ -92,7 +92,7 @@ async function doExport() {
       <p class="text-sm text-muted-foreground">Общие параметры учёта</p>
     </div>
 
-    <div class="rounded-xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <h3 class="font-semibold leading-none tracking-tight">Оформление</h3>
       <p class="mt-1 text-sm text-muted-foreground">
         Тема интерфейса. «Системная» автоматически следует настройкам вашей ОС.
@@ -110,7 +110,7 @@ async function doExport() {
       </div>
     </div>
 
-    <div class="rounded-xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <h3 class="font-semibold leading-none tracking-tight">Аренда</h3>
       <p class="mt-1 text-sm text-muted-foreground">
         Фиксированный ежемесячный платёж, который включается в итог каждого месяца.
@@ -127,7 +127,7 @@ async function doExport() {
       <p class="mt-2 text-sm text-muted-foreground">Сейчас: {{ money(store.rent) }}</p>
     </div>
 
-    <div class="rounded-xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <h3 class="font-semibold leading-none tracking-tight">Excel</h3>
       <p class="mt-1 text-sm text-muted-foreground">
         Импорт полностью заменяет данные в базе содержимым файла в формате
@@ -145,7 +145,7 @@ async function doExport() {
       <input ref="fileInput" type="file" accept=".xlsx" class="hidden" @change="onFile" />
     </div>
 
-    <div class="rounded-xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <h3 class="font-semibold leading-none tracking-tight">Как считается</h3>
       <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         <li>Расход за месяц = текущие показания − показания предыдущего месяца.</li>
@@ -155,7 +155,7 @@ async function doExport() {
       </ul>
     </div>
 
-    <div class="rounded-xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-6">
       <h3 class="font-semibold leading-none tracking-tight">О приложении</h3>
       <p class="mt-2 text-sm text-muted-foreground">
         HomeTracker — замена Excel-таблицы «Счетчики.xlsx» для учёта
