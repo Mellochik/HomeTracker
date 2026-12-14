@@ -1,0 +1,16 @@
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+.unsloth-packages/
+
+# --- Node / frontend build ---
+node_modules/
+dist/
+npm-cache/
+
+# --- Runtime data & logs ---
+data/
+*.log
+server_log.txt
+*.xlsx 
