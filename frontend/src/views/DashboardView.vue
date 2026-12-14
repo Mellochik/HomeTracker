@@ -12,20 +12,35 @@ const COLORS = {
   gvs: "#f97316",
   elec: "#eab308",
   rent: "#94a3b8",
-  total: "#6366f1",
+  total: "#8b5cf6",
 }
-
-const selectedYear = ref<string>("")
 
 const latestYear = computed(() =>
   store.records.length
     ? String(store.records[store.records.length - 1].year)
     : String(new Date().getFullYear())
 )
-const year = computed(() => selectedYear.value || latestYear.value)
+
+/** "" / конкретный год — один год; "all" — вся история */
+const selectedYear = ref<string>(latestYear.value)
+const isAll = computed(() => selectedYear.value === "all")
+const year = computed(() =>
+  isAll.value ? "all" : selectedYear.value || latestYear.value
+)
 
 const yearRecords = computed(() =>
-  store.records.filter((r) => String(r.year) === year.value)
+  isAll.value
+    ? store.records
+    : store.records.filter((r) => String(r.year) === year.value)
+)
+
+/** Подписи месяцев; в режиме «все годы» добавляем две цифры года */
+const chartLabels = computed(() =>
+  yearRecords.value.map((r) =>
+    isAll.value
+      ? `${MONTHS_SHORT[r.month - 1]} ${String(r.year).slice(2)}`
+      : MONTHS_SHORT[r.month - 1]
+  )
 )
 
 const last = computed(() => yearRecords.value[yearRecords.value.length - 1] ?? null)
@@ -50,13 +65,13 @@ const deltaPct = computed(() => {
 const lineConfig = computed<ChartConfiguration>(() => ({
   type: "line",
   data: {
-    labels: yearRecords.value.map((r) => MONTHS_SHORT[r.month - 1]),
+    labels: chartLabels.value,
     datasets: [
       {
         label: "Итого, ₽",
         data: yearRecords.value.map((r) => r.total),
         borderColor: COLORS.total,
-        backgroundColor: "rgba(99, 102, 241, 0.08)",
+        backgroundColor: "rgba(139, 92, 246, 0.10)",
         fill: true,
         tension: 0.3,
         pointRadius: 3,
@@ -80,7 +95,6 @@ const lineConfig = computed<ChartConfiguration>(() => ({
         ticks: {
           callback: (v: unknown) => moneyCompact(Number(v)),
         },
-        grid: { color: "hsl(240 5% 92%)" },
       },
       x: { grid: { display: false } },
     },
@@ -90,7 +104,7 @@ const lineConfig = computed<ChartConfiguration>(() => ({
 const barConfig = computed<ChartConfiguration>(() => ({
   type: "bar",
   data: {
-    labels: yearRecords.value.map((r) => MONTHS_SHORT[r.month - 1]),
+    labels: chartLabels.value,
     datasets: [
       {
         label: "ХВС",
@@ -137,7 +151,6 @@ const barConfig = computed<ChartConfiguration>(() => ({
       y: {
         stacked: true,
         ticks: { callback: (v: unknown) => moneyCompact(Number(v)) },
-        grid: { color: "hsl(240 5% 92%)" },
       },
     },
   },
@@ -184,10 +197,15 @@ const doughnutConfig = computed<ChartConfiguration>(() => ({
       <div>
         <h1 class="text-xl font-semibold tracking-tight">Дашборд</h1>
         <p class="text-sm text-muted-foreground">
-          Расходы по месяцам за {{ year }} год
+          {{
+            isAll
+              ? "Расходы по месяцам за всю историю"
+              : `Расходы по месяцам за ${year} год`
+          }}
         </p>
       </div>
-      <Select v-model="selectedYear" class="w-32">
+      <Select v-model="selectedYear" class="w-40">
+        <option value="all">Все годы</option>
         <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
       </Select>
     </div>
@@ -208,7 +226,7 @@ const doughnutConfig = computed<ChartConfiguration>(() => ({
           </p>
           <p v-if="delta !== null" class="mt-1 text-sm">
             <span
-              :class="delta >= 0 ? 'text-red-600' : 'text-emerald-600'"
+              :class="delta >= 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
               class="font-medium"
             >
               {{ delta >= 0 ? "+" : "" }}{{ money(delta) }}
@@ -288,7 +306,7 @@ const doughnutConfig = computed<ChartConfiguration>(() => ({
       <div class="rounded-xl border bg-card shadow-sm">
         <div class="p-6 pb-2">
           <h3 class="font-semibold leading-none tracking-tight">
-            Расходы по видам, ₽ ({{ year }})
+            Расходы по видам, ₽ ({{ isAll ? "все годы" : year }})
           </h3>
         </div>
         <div class="p-6 pt-2">

@@ -32,7 +32,7 @@ onMounted(loadAll)
 </script>
 
 <template>
-  <div class="min-h-screen bg-muted/40">
+  <div class="min-h-screen bg-background">
     <header class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         <div class="flex items-center gap-2">

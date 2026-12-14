@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { Download, Upload } from "lucide-vue-next"
+import { Download, Monitor, Moon, Sun, Upload } from "lucide-vue-next"
 
 import Button from "@/components/ui/button.vue"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
@@ -10,6 +10,13 @@ import { money } from "@/lib/format"
 import { loadAll, saveRent, store } from "@/store"
 import { showToast } from "@/toast"
 import { api } from "@/api"
+import { setThemeMode, theme, type ThemeMode } from "@/theme"
+
+const themeOptions: { value: ThemeMode; label: string; icon: any }[] = [
+  { value: "system", label: "Системная", icon: Monitor },
+  { value: "light", label: "Светлая", icon: Sun },
+  { value: "dark", label: "Тёмная", icon: Moon },
+]
 
 const rentInput = ref(String(store.rent))
 const savingRent = ref(false)
@@ -79,10 +86,28 @@ async function doExport() {
 </script>
 
 <template>
-  <div class="grid max-w-3xl gap-4">
+  <div class="grid gap-4">
     <div>
       <h1 class="text-xl font-semibold tracking-tight">Настройки</h1>
       <p class="text-sm text-muted-foreground">Общие параметры учёта</p>
+    </div>
+
+    <div class="rounded-xl border bg-card p-6 shadow-sm">
+      <h3 class="font-semibold leading-none tracking-tight">Оформление</h3>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Тема интерфейса. «Системная» автоматически следует настройкам вашей ОС.
+      </p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <Button
+          v-for="opt in themeOptions"
+          :key="opt.value"
+          :variant="theme.mode === opt.value ? 'default' : 'outline'"
+          @click="setThemeMode(opt.value)"
+        >
+          <component :is="opt.icon" />
+          {{ opt.label }}
+        </Button>
+      </div>
     </div>
 
     <div class="rounded-xl border bg-card p-6 shadow-sm">

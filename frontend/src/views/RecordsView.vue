@@ -57,6 +57,13 @@ async function confirmDelete() {
 
 <template>
   <div class="grid gap-4">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Записи</h1>
+      <p class="text-sm text-muted-foreground">
+        Показания счётчиков и расходы по месяцам
+      </p>
+    </div>
+
     <!-- Панель инструментов -->
     <div class="flex flex-wrap items-center gap-2">
       <Select v-model="yearFilter" class="w-40">

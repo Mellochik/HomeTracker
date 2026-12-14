@@ -55,6 +55,13 @@ async function confirmDelete() {
 
 <template>
   <div class="grid gap-4">
+    <div>
+      <h1 class="text-xl font-semibold tracking-tight">Тарифы</h1>
+      <p class="text-sm text-muted-foreground">
+        Стоимость ресурсов по периодам действия
+      </p>
+    </div>
+
     <div class="flex flex-wrap items-center gap-2">
       <p class="text-sm text-muted-foreground">
         Тарифы применяются к записям с месяца, указанного в «Действует с», и далее — до следующего тарифа.

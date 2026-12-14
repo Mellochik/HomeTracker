@@ -8,6 +8,19 @@
       href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏠</text></svg>"
     />
     <title>HomeTracker — учёт коммунальных расходов</title>
+    <script>
+      // Применяем сохранённую тему до первой отрисовки (без «вспышки»)
+      (function () {
+        try {
+          var m = localStorage.getItem("hometracker-theme") || "system";
+          var dark =
+            m === "dark" ||
+            (m === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
