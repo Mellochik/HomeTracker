@@ -123,7 +123,9 @@ async function submit() {
           <Field>
             <FieldLabel>Год</FieldLabel>
             <Select v-model="form.year">
-              <SelectTrigger />
+              <SelectTrigger>
+                <SelectValue placeholder="Год" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="y in yearOptions" :key="y" :value="y">
                   {{ y }}
@@ -134,7 +136,9 @@ async function submit() {
           <Field>
             <FieldLabel>Месяц</FieldLabel>
             <Select v-model="form.month">
-              <SelectTrigger />
+              <SelectTrigger>
+                <SelectValue placeholder="Месяц" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem v-for="m in 12" :key="m" :value="String(m)">
                   {{ MONTHS[m - 1] }}
