@@ -26,7 +26,7 @@ const COLORS = {
   hvs: "#0ea5e9",
   gvs: "#f97316",
   elec: "#eab308",
-  rent: "#94a3b8",
+  rent: "#ec4899",
   total: "#8b5cf6",
 }
 
