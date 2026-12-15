@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import Button from "@/components/ui/button.vue"
-import Dialog from "@/components/ui/dialog.vue"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 withDefaults(
   defineProps<{
@@ -20,10 +27,13 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <Dialog :open="open" :title="title" @update:open="emit('update:open', $event)">
-    <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
-    <template #footer>
-      <div class="flex justify-end gap-2">
+  <Dialog :open="open" @update:open="emit('update:open', $event)">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{{ title ?? "Подтверждение" }}</DialogTitle>
+        <DialogDescription v-if="description">{{ description }}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
         <Button variant="outline" @click="emit('update:open', false)">Отмена</Button>
         <Button
           :variant="danger ? 'destructive' : 'default'"
@@ -31,7 +41,7 @@ const emit = defineEmits<{
         >
           {{ confirmText }}
         </Button>
-      </div>
-    </template>
+      </DialogFooter>
+    </DialogContent>
   </Dialog>
 </template>

@@ -1,31 +1,39 @@
 <script setup lang="ts">
-import { Pencil, Plus, Trash2 } from "lucide-vue-next"
-import { computed, reactive, ref, watch } from "vue"
+import { PencilIcon, PlusIcon, Trash2Icon } from "@lucide/vue"
+import { computed, ref } from "vue"
+import { toast } from "vue-sonner"
 
-import Badge from "@/components/ui/badge.vue"
-import Button from "@/components/ui/button.vue"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
 import RecordDialog from "@/components/RecordDialog.vue"
-import Select from "@/components/ui/select.vue"
-import Table from "@/components/ui/table.vue"
-import TableBody from "@/components/ui/table-body.vue"
-import TableCell from "@/components/ui/table-cell.vue"
-import TableFooter from "@/components/ui/table-footer.vue"
-import TableHead from "@/components/ui/table-head.vue"
-import TableHeader from "@/components/ui/table-header.vue"
-import TableRow from "@/components/ui/table-row.vue"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { money, num, periodLabel } from "@/lib/format"
 import { deleteRecord, store, years } from "@/store"
-import { showToast } from "@/toast"
 import type { RecordOut } from "@/types"
 
-const yearFilter = ref<string>("") // "" = все годы
+const yearFilter = ref<string>("all") // "all" = все годы
 const dialogOpen = ref(false)
 const editing = ref<RecordOut | null>(null)
 const toDelete = ref<RecordOut | null>(null)
 
 const filtered = computed(() =>
-  yearFilter.value
+  yearFilter.value !== "all"
     ? store.records.filter((r) => r.year === Number(yearFilter.value))
     : store.records
 )
@@ -60,9 +68,9 @@ async function confirmDelete() {
   if (!toDelete.value) return
   try {
     await deleteRecord(toDelete.value.id)
-    showToast("Запись удалена")
+    toast.success("Запись удалена")
   } catch (e) {
-    showToast(e instanceof Error ? e.message : "Не удалось удалить", "error")
+    toast.error(e instanceof Error ? e.message : "Не удалось удалить")
   }
 }
 </script>
@@ -78,13 +86,20 @@ async function confirmDelete() {
 
     <!-- Панель инструментов -->
     <div class="flex flex-wrap items-center gap-2">
-      <Select v-model="yearFilter" class="w-36 sm:w-40">
-        <option value="">Все годы</option>
-        <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
+      <Select v-model="yearFilter">
+        <SelectTrigger class="w-36 sm:w-40">
+          <SelectValue placeholder="Год" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Все годы</SelectItem>
+          <SelectItem v-for="y in years" :key="y" :value="String(y)">
+            {{ y }}
+          </SelectItem>
+        </SelectContent>
       </Select>
       <div class="ml-auto flex gap-2">
         <Button variant="outline" @click="openCreate()">
-          <Plus /> Добавить запись
+          <PlusIcon /> Добавить запись
         </Button>
       </div>
     </div>
@@ -164,7 +179,7 @@ async function confirmDelete() {
                   title="Редактировать"
                   @click="openEdit(r)"
                 >
-                  <Pencil />
+                  <PencilIcon />
                 </Button>
                 <Button
                   variant="ghost"
@@ -173,7 +188,7 @@ async function confirmDelete() {
                   title="Удалить"
                   @click="toDelete = r"
                 >
-                  <Trash2 />
+                  <Trash2Icon />
                 </Button>
               </div>
             </TableCell>
@@ -199,7 +214,7 @@ async function confirmDelete() {
     <RecordDialog
       v-model:open="dialogOpen"
       :record="editing"
-      @saved="showToast($event)"
+      @saved="toast.success($event)"
     />
 
     <ConfirmDialog

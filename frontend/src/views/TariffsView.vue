@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { Pencil, Plus, Trash2 } from "lucide-vue-next"
+import { PencilIcon, PlusIcon, Trash2Icon } from "@lucide/vue"
 import { computed, ref } from "vue"
+import { toast } from "vue-sonner"
 
-import Badge from "@/components/ui/badge.vue"
-import Button from "@/components/ui/button.vue"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
 import TariffDialog from "@/components/TariffDialog.vue"
-import Table from "@/components/ui/table.vue"
-import TableBody from "@/components/ui/table-body.vue"
-import TableCell from "@/components/ui/table-cell.vue"
-import TableHead from "@/components/ui/table-head.vue"
-import TableHeader from "@/components/ui/table-header.vue"
-import TableRow from "@/components/ui/table-row.vue"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { num } from "@/lib/format"
 import { deleteTariff, store } from "@/store"
-import { showToast } from "@/toast"
 import type { Tariff } from "@/types"
 
 const dialogOpen = ref(false)
@@ -46,9 +48,9 @@ async function confirmDelete() {
   if (!toDelete.value) return
   try {
     await deleteTariff(toDelete.value.id)
-    showToast("Тариф удалён")
+    toast.success("Тариф удалён")
   } catch (e) {
-    showToast(e instanceof Error ? e.message : "Не удалось удалить", "error")
+    toast.error(e instanceof Error ? e.message : "Не удалось удалить")
   }
 }
 </script>
@@ -68,7 +70,7 @@ async function confirmDelete() {
       </p>
       <div class="ml-auto">
         <Button variant="outline" @click="openCreate()">
-          <Plus /> Добавить тариф
+          <PlusIcon /> Добавить тариф
         </Button>
       </div>
     </div>
@@ -102,7 +104,7 @@ async function confirmDelete() {
                   title="Редактировать"
                   @click="openEdit(t)"
                 >
-                  <Pencil />
+                  <PencilIcon />
                 </Button>
                 <Button
                   variant="ghost"
@@ -111,7 +113,7 @@ async function confirmDelete() {
                   title="Удалить"
                   @click="toDelete = t"
                 >
-                  <Trash2 />
+                  <Trash2Icon />
                 </Button>
               </div>
             </TableCell>
@@ -125,7 +127,7 @@ async function confirmDelete() {
       </Table>
     </div>
 
-    <TariffDialog v-model:open="dialogOpen" :tariff="editing" @saved="showToast($event)" />
+    <TariffDialog v-model:open="dialogOpen" :tariff="editing" @saved="toast.success($event)" />
 
     <ConfirmDialog
       :open="toDelete !== null"

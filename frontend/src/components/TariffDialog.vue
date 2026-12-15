@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from "vue"
 
-import Button from "@/components/ui/button.vue"
-import Dialog from "@/components/ui/dialog.vue"
-import Input from "@/components/ui/input.vue"
-import Label from "@/components/ui/label.vue"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { saveTariff } from "@/store"
 import type { Tariff } from "@/types"
 
@@ -90,40 +97,43 @@ async function submit() {
 </script>
 
 <template>
-  <Dialog
-    :open="props.open"
-    :title="props.tariff ? 'Редактировать тариф' : 'Новый тариф'"
-    description="Период действия — с указанного месяца включительно"
-    @update:open="emit('update:open', $event)"
-  >
-    <div class="grid gap-4">
-      <div class="grid gap-1.5">
-        <Label>Действует с</Label>
-        <Input v-model="form.effective_from" type="month" />
+  <Dialog :open="props.open" @update:open="emit('update:open', $event)">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>
+          {{ props.tariff ? "Редактировать тариф" : "Новый тариф" }}
+        </DialogTitle>
+        <DialogDescription>
+          Период действия — с указанного месяца включительно
+        </DialogDescription>
+      </DialogHeader>
+      <div class="grid gap-4">
+        <Field>
+          <FieldLabel>Действует с</FieldLabel>
+          <Input v-model="form.effective_from" type="month" />
+        </Field>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field>
+            <FieldLabel>ХВС, ₽/м³</FieldLabel>
+            <Input v-model="form.hvs_price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </Field>
+          <Field>
+            <FieldLabel>ГВС, ₽/м³</FieldLabel>
+            <Input v-model="form.gvs_price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </Field>
+          <Field>
+            <FieldLabel>Элек, ₽/кВт·ч</FieldLabel>
+            <Input v-model="form.elec_price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </Field>
+        </div>
+        <p v-if="error" class="text-sm font-medium text-destructive">{{ error }}</p>
       </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="grid gap-1.5">
-          <Label>ХВС, ₽/м³</Label>
-          <Input v-model="form.hvs_price" type="number" step="0.01" min="0" placeholder="0.00" />
-        </div>
-        <div class="grid gap-1.5">
-          <Label>ГВС, ₽/м³</Label>
-          <Input v-model="form.gvs_price" type="number" step="0.01" min="0" placeholder="0.00" />
-        </div>
-        <div class="grid gap-1.5">
-          <Label>Элек, ₽/кВт·ч</Label>
-          <Input v-model="form.elec_price" type="number" step="0.01" min="0" placeholder="0.00" />
-        </div>
-      </div>
-      <p v-if="error" class="text-sm font-medium text-destructive">{{ error }}</p>
-    </div>
-    <template #footer>
-      <div class="flex justify-end gap-2">
+      <DialogFooter>
         <Button variant="outline" @click="emit('update:open', false)">Отмена</Button>
         <Button :disabled="saving" @click="submit">
           {{ saving ? "Сохранение…" : "Сохранить" }}
         </Button>
-      </div>
-    </template>
+      </DialogFooter>
+    </DialogContent>
   </Dialog>
 </template>

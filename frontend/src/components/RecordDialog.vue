@@ -1,11 +1,24 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 
-import Button from "@/components/ui/button.vue"
-import Dialog from "@/components/ui/dialog.vue"
-import Input from "@/components/ui/input.vue"
-import Label from "@/components/ui/label.vue"
-import Select from "@/components/ui/select.vue"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { MONTHS } from "@/lib/format"
 import { saveRecord, store } from "@/store"
 import type { RecordOut } from "@/types"
@@ -95,52 +108,63 @@ async function submit() {
 </script>
 
 <template>
-  <Dialog
-    :open="props.open"
-    :title="props.record ? 'Редактировать показания' : 'Новая запись'"
-    description="Накопительные показания счётчиков на конец месяца"
-    @update:open="emit('update:open', $event)"
-  >
-    <div class="grid gap-4">
-      <div class="grid grid-cols-2 gap-4">
-        <div class="grid gap-1.5">
-          <Label>Год</Label>
-          <Select v-model="form.year">
-            <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
-          </Select>
+  <Dialog :open="props.open" @update:open="emit('update:open', $event)">
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>
+          {{ props.record ? "Редактировать показания" : "Новая запись" }}
+        </DialogTitle>
+        <DialogDescription>
+          Накопительные показания счётчиков на конец месяца
+        </DialogDescription>
+      </DialogHeader>
+      <div class="grid gap-4">
+        <div class="grid grid-cols-2 gap-4">
+          <Field>
+            <FieldLabel>Год</FieldLabel>
+            <Select v-model="form.year">
+              <SelectTrigger />
+              <SelectContent>
+                <SelectItem v-for="y in yearOptions" :key="y" :value="y">
+                  {{ y }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel>Месяц</FieldLabel>
+            <Select v-model="form.month">
+              <SelectTrigger />
+              <SelectContent>
+                <SelectItem v-for="m in 12" :key="m" :value="String(m)">
+                  {{ MONTHS[m - 1] }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
         </div>
-        <div class="grid gap-1.5">
-          <Label>Месяц</Label>
-          <Select v-model="form.month">
-            <option v-for="m in 12" :key="m" :value="String(m)">
-              {{ MONTHS[m - 1] }}
-            </option>
-          </Select>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field>
+            <FieldLabel>ХВС, м³</FieldLabel>
+            <Input v-model="form.hvs" type="number" step="0.001" min="0" placeholder="0.000" />
+          </Field>
+          <Field>
+            <FieldLabel>ГВС, м³</FieldLabel>
+            <Input v-model="form.gvs" type="number" step="0.001" min="0" placeholder="0.000" />
+          </Field>
+          <Field>
+            <FieldLabel>Элек, кВт·ч</FieldLabel>
+            <Input v-model="form.elec" type="number" step="0.1" min="0" placeholder="0.0" />
+          </Field>
         </div>
+        <p v-if="error" class="text-sm font-medium text-destructive">{{ error }}</p>
       </div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="grid gap-1.5">
-          <Label>ХВС, м³</Label>
-          <Input v-model="form.hvs" type="number" step="0.001" min="0" placeholder="0.000" />
-        </div>
-        <div class="grid gap-1.5">
-          <Label>ГВС, м³</Label>
-          <Input v-model="form.gvs" type="number" step="0.001" min="0" placeholder="0.000" />
-        </div>
-        <div class="grid gap-1.5">
-          <Label>Элек, кВт·ч</Label>
-          <Input v-model="form.elec" type="number" step="0.1" min="0" placeholder="0.0" />
-        </div>
-      </div>
-      <p v-if="error" class="text-sm font-medium text-destructive">{{ error }}</p>
-    </div>
-    <template #footer>
-      <div class="flex justify-end gap-2">
+      <DialogFooter>
         <Button variant="outline" @click="emit('update:open', false)">Отмена</Button>
         <Button :disabled="saving" @click="submit">
           {{ saving ? "Сохранение…" : "Сохранить" }}
         </Button>
-      </div>
-    </template>
+      </DialogFooter>
+    </DialogContent>
   </Dialog>
 </template>

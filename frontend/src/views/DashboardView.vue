@@ -1,17 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Chart, type ChartConfiguration, type Plugin } from "chart.js"
+import { DatabaseIcon } from "@lucide/vue"
 
-import { chartTheme, shadcnScales, shadcnTooltip } from "@/lib/chart-theme"
-import ChartCanvas from "@/components/ui/chart-canvas.vue"
-import Select from "@/components/ui/select.vue"
+import ChartCanvas from "@/components/chart-canvas.vue"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   MONTHS_SHORT,
   money,
-  moneyCompact,
   num,
   periodLabel,
 } from "@/lib/format"
+import { chartTheme, shadcnScales, shadcnTooltip } from "@/lib/chart-theme"
 import { store, years } from "@/store"
 
 const COLORS = {
@@ -28,7 +36,7 @@ const latestYear = computed(() =>
     : String(new Date().getFullYear())
 )
 
-/** "" / конкретный год — один год; "all" — вся история */
+/** "all" / конкретный год — один год; "all" — вся история */
 const selectedYear = ref<string>(latestYear.value)
 const isAll = computed(() => selectedYear.value === "all")
 const year = computed(() =>
@@ -270,124 +278,141 @@ function shadcnLegend(t: ReturnType<typeof chartTheme>) {
           }}
         </p>
       </div>
-      <Select v-model="selectedYear" class="w-40">
-        <option value="all">Все годы</option>
-        <option v-for="y in years" :key="y" :value="String(y)">{{ y }}</option>
+      <Select v-model="selectedYear">
+        <SelectTrigger class="w-40">
+          <SelectValue placeholder="Год" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Все годы</SelectItem>
+          <SelectItem v-for="y in years" :key="y" :value="String(y)">
+            {{ y }}
+          </SelectItem>
+        </SelectContent>
       </Select>
     </div>
 
-    <div v-if="!store.records.length" class="rounded-xl border p-10 text-center text-muted-foreground">
-      Данных пока нет. Добавьте записи на вкладке «Записи» или импортируйте Excel-файл.
-    </div>
+    <Empty v-if="!store.records.length">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><DatabaseIcon /></EmptyMedia>
+        <EmptyTitle>Данных пока нет</EmptyTitle>
+        <EmptyDescription>
+          Добавьте записи на вкладке «Записи» или импортируйте Excel-файл.
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
 
     <template v-else>
       <!-- Статистика -->
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <p class="text-sm text-muted-foreground">
-            Расход за последний месяц
-          </p>
-          <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ last ? money(last.total) : "—" }}
-          </p>
-          <p v-if="delta !== null" class="mt-1 text-sm">
-            <span
-              :class="delta >= 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
-              class="font-medium"
-            >
-              {{ delta >= 0 ? "+" : "" }}{{ money(delta) }}
-            </span>
-            <span v-if="deltaPct !== null" class="text-muted-foreground">
-              ({{ delta >= 0 ? "+" : "" }}{{ num(deltaPct, 1) }}%)
-            </span>
-            <span class="text-muted-foreground"> к прошлому месяцу</span>
-          </p>
-        </div>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle class="text-sm font-medium text-muted-foreground">
+              Расход за последний месяц
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-2xl font-semibold tabular-nums">
+              {{ last ? money(last.total) : "—" }}
+            </p>
+            <p v-if="delta !== null" class="mt-1 text-sm">
+              <span
+                :class="delta >= 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
+                class="font-medium"
+              >
+                {{ delta >= 0 ? "+" : "" }}{{ money(delta) }}
+              </span>
+              <span v-if="deltaPct !== null" class="text-muted-foreground">
+                ({{ delta >= 0 ? "+" : "" }}{{ num(deltaPct, 1) }}%)
+              </span>
+              <span class="text-muted-foreground"> к прошлому месяцу</span>
+            </p>
+          </CardContent>
+        </Card>
 
-        <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <p class="flex items-center gap-2 text-sm text-muted-foreground">
-            <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.hvs }" />
-            Холодное водоснабжение
-          </p>
-          <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ last ? money(last.hvs_cost) : "—" }}
-          </p>
-          <p class="mt-1 text-sm text-muted-foreground tabular-nums">
-            расход: {{ last ? num(last.hvs_consumption) + " м³" : "—" }}
-          </p>
-        </div>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.hvs }" />
+              Холодное водоснабжение
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-2xl font-semibold tabular-nums">
+              {{ last ? money(last.hvs_cost) : "—" }}
+            </p>
+            <p class="text-sm text-muted-foreground tabular-nums">
+              расход: {{ last ? num(last.hvs_consumption) + " м³" : "—" }}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <p class="flex items-center gap-2 text-sm text-muted-foreground">
-            <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.gvs }" />
-            Горячее водоснабжение
-          </p>
-          <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ last ? money(last.gvs_cost) : "—" }}
-          </p>
-          <p class="mt-1 text-sm text-muted-foreground tabular-nums">
-            расход: {{ last ? num(last.gvs_consumption) + " м³" : "—" }}
-          </p>
-        </div>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.gvs }" />
+              Горячее водоснабжение
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-2xl font-semibold tabular-nums">
+              {{ last ? money(last.gvs_cost) : "—" }}
+            </p>
+            <p class="text-sm text-muted-foreground tabular-nums">
+              расход: {{ last ? num(last.gvs_consumption) + " м³" : "—" }}
+            </p>
+          </CardContent>
+        </Card>
 
-        <div class="rounded-xl border bg-card p-4 shadow-sm sm:p-5">
-          <p class="flex items-center gap-2 text-sm text-muted-foreground">
-            <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.elec }" />
-            Электроэнергия
-          </p>
-          <p class="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">
-            {{ last ? money(last.elec_cost) : "—" }}
-          </p>
-          <p class="mt-1 text-sm text-muted-foreground tabular-nums">
-            расход: {{ last ? num(last.elec_consumption) + " кВт·ч" : "—" }}
-          </p>
-        </div>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle class="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: COLORS.elec }" />
+              Электроэнергия
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-2xl font-semibold tabular-nums">
+              {{ last ? money(last.elec_cost) : "—" }}
+            </p>
+            <p class="text-sm text-muted-foreground tabular-nums">
+              расход: {{ last ? num(last.elec_consumption) + " кВт·ч" : "—" }}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       <!-- Линейный график + структура -->
       <div class="grid gap-4 lg:grid-cols-3">
-        <div class="rounded-xl border bg-card shadow-sm lg:col-span-2">
-          <div class="p-4 pb-2 sm:p-6">
-            <h3 class="font-semibold leading-none tracking-tight">
-              Динамика итоговых расходов, ₽
-            </h3>
-            <p class="mt-1.5 text-sm text-muted-foreground">
-              Сумма всех платежей по месяцам
-            </p>
-          </div>
-          <div class="p-4 pt-2 sm:p-6">
+        <Card class="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Динамика итоговых расходов, ₽</CardTitle>
+            <CardDescription>Сумма всех платежей по месяцам</CardDescription>
+          </CardHeader>
+          <CardContent>
             <ChartCanvas :config="lineConfig" class="h-60 sm:h-72" />
-          </div>
-        </div>
-        <div class="rounded-xl border bg-card shadow-sm">
-          <div class="p-4 pb-2 sm:p-6">
-            <h3 class="font-semibold leading-none tracking-tight">
-              Структура последнего месяца
-            </h3>
-            <p class="mt-1.5 text-sm text-muted-foreground">
-              {{ last ? periodLabel(last.year, last.month) : "—" }}
-            </p>
-          </div>
-          <div class="p-4 pt-2 sm:p-6">
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Структура последнего месяца</CardTitle>
+            <CardDescription>{{ last ? periodLabel(last.year, last.month) : "—" }}</CardDescription>
+          </CardHeader>
+          <CardContent>
             <ChartCanvas :config="doughnutConfig" class="h-60 sm:h-72" />
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       <!-- Стопочная диаграмма -->
-      <div class="rounded-xl border bg-card shadow-sm">
-        <div class="p-4 pb-2 sm:p-6">
-          <h3 class="font-semibold leading-none tracking-tight">
-            Расходы по видам, ₽ ({{ isAll ? "все годы" : year }})
-          </h3>
-          <p class="mt-1.5 text-sm text-muted-foreground">
-            Вклад каждого вида платежа в итоговую сумму
-          </p>
-        </div>
-        <div class="p-4 pt-2 sm:p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Расходы по видам, ₽ ({{ isAll ? "все годы" : year }})</CardTitle>
+          <CardDescription>Вклад каждого вида платежа в итоговую сумму</CardDescription>
+        </CardHeader>
+        <CardContent>
           <ChartCanvas :config="barConfig" class="h-64 sm:h-80" />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </template>
   </div>
 </template>
