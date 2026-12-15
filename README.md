@@ -39,7 +39,7 @@ run.bat
 1. Установить зависимости бэкенда (один раз):
 
 ```
-pip install fastapi uvicorn sqlalchemy openpyxl python-multipart
+pip install -r requirements.txt
 ```
 
 2. Собрать фронтенд (один раз, нужен Node.js):

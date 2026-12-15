@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { onMounted, ref, type Component } from "vue"
 import {
   CheckCircle2,
   LayoutDashboard,
@@ -21,7 +21,7 @@ type Tab = "dashboard" | "records" | "tariffs" | "settings"
 
 const tab = ref<Tab>("dashboard")
 
-const tabs: { id: Tab; label: string; icon: any }[] = [
+const tabs: { id: Tab; label: string; icon: Component }[] = [
   { id: "dashboard", label: "Дашборд", icon: LayoutDashboard },
   { id: "records", label: "Записи", icon: Table2 },
   { id: "tariffs", label: "Тарифы", icon: ReceiptText },

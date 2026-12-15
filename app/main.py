@@ -71,10 +71,15 @@ def create_record(payload: schemas.RecordIn, db: Session = Depends(get_db)):
     db.add(models.Record(**payload.model_dump()))
     db.commit()
     record = next(
-        r
-        for r in services.compute_records(db)
-        if r.year == payload.year and r.month == payload.month
+        (
+            r
+            for r in services.compute_records(db)
+            if r.year == payload.year and r.month == payload.month
+        ),
+        None,
     )
+    if record is None:  # после успешного commit практически невозможно
+        raise HTTPException(500, "Запись сохранена, но не найдена при пересчёте")
     return record
 
 
@@ -102,7 +107,12 @@ def update_record(
     record.gvs = payload.gvs
     record.elec = payload.elec
     db.commit()
-    return next(r for r in services.compute_records(db) if r.id == record_id)
+    updated = next(
+        (r for r in services.compute_records(db) if r.id == record_id), None
+    )
+    if updated is None:  # после успешного commit практически невозможно
+        raise HTTPException(500, "Запись сохранена, но не найдена при пересчёте")
+    return updated
 
 
 @app.delete("/api/records/{record_id}", status_code=204)

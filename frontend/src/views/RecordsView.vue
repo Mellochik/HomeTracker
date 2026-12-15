@@ -34,6 +34,18 @@ const periodTotal = computed(() =>
   filtered.value.reduce((sum, r) => sum + r.total, 0)
 )
 
+/** Расход меньше нуля: показание уменьшилось — запись стоит проверить */
+const NEGATIVE_HINT =
+  "Показание меньше предыдущего — проверьте запись: счётчик заменили или данные введены ошибочно"
+
+function negativeClass(v: number | null): string {
+  return v !== null && v < 0 ? "font-semibold text-destructive" : ""
+}
+
+function negativeTitle(v: number | null): string | undefined {
+  return v !== null && v < 0 ? NEGATIVE_HINT : undefined
+}
+
 function openCreate() {
   editing.value = null
   dialogOpen.value = true
@@ -111,9 +123,27 @@ async function confirmDelete() {
             <TableCell class="text-right tabular-nums">{{ num(r.hvs, 3) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ num(r.gvs, 3) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ num(r.elec, 1) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ r.hvs_consumption === null ? "—" : num(r.hvs_consumption) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ r.gvs_consumption === null ? "—" : num(r.gvs_consumption) }}</TableCell>
-            <TableCell class="text-right tabular-nums">{{ r.elec_consumption === null ? "—" : num(r.elec_consumption, 1) }}</TableCell>
+            <TableCell
+              class="text-right tabular-nums"
+              :class="negativeClass(r.hvs_consumption)"
+              :title="negativeTitle(r.hvs_consumption)"
+            >
+              {{ r.hvs_consumption === null ? "—" : num(r.hvs_consumption) }}
+            </TableCell>
+            <TableCell
+              class="text-right tabular-nums"
+              :class="negativeClass(r.gvs_consumption)"
+              :title="negativeTitle(r.gvs_consumption)"
+            >
+              {{ r.gvs_consumption === null ? "—" : num(r.gvs_consumption) }}
+            </TableCell>
+            <TableCell
+              class="text-right tabular-nums"
+              :class="negativeClass(r.elec_consumption)"
+              :title="negativeTitle(r.elec_consumption)"
+            >
+              {{ r.elec_consumption === null ? "—" : num(r.elec_consumption, 1) }}
+            </TableCell>
             <TableCell class="text-right tabular-nums">{{ num(r.hvs_cost) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ num(r.gvs_cost) }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ num(r.elec_cost) }}</TableCell>

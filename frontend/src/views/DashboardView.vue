@@ -73,7 +73,7 @@ const deltaPct = computed(() => {
 const centerTextPlugin: Plugin = {
   id: "centerText",
   afterDraw(chart) {
-    if (chart.config.type !== "doughnut") return
+    if ((chart.config as ChartConfiguration).type !== "doughnut") return
     const area = chart.chartArea
     if (!area) return
     const values = (chart.data.datasets[0].data ?? []) as number[]

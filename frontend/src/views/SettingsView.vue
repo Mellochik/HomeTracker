@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { ref, type Component } from "vue"
 import { Download, Monitor, Moon, Sun, Upload } from "lucide-vue-next"
 
 import Button from "@/components/ui/button.vue"
@@ -12,7 +12,7 @@ import { showToast } from "@/toast"
 import { api } from "@/api"
 import { setThemeMode, theme, type ThemeMode } from "@/theme"
 
-const themeOptions: { value: ThemeMode; label: string; icon: any }[] = [
+const themeOptions: { value: ThemeMode; label: string; icon: Component }[] = [
   { value: "system", label: "Системная", icon: Monitor },
   { value: "light", label: "Светлая", icon: Sun },
   { value: "dark", label: "Тёмная", icon: Moon },
