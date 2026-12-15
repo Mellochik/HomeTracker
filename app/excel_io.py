@@ -19,7 +19,6 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy.orm import Session
 
 from app import models, schemas
-from app.database import DATA_DIR
 from app.services import get_settings
 
 MONTHS_RU = {
@@ -149,17 +148,67 @@ def import_data(db: Session, data: bytes) -> dict:
     if parsed["rent"] is not None:
         settings.rent = parsed["rent"]
     db.commit()
-
-    # MARKER: что импорт уже был (чтобы не авто-перезалось при пустой БД)
-    DATA_DIR.mkdir(exist_ok=True)
-    (DATA_DIR / ".seeded").write_text(
-        datetime.now().isoformat(timespec="seconds"), encoding="utf-8"
-    )
     return {
         "records": len(parsed["records"]),
         "tariffs": len(parsed["tariffs"]),
         "rent": parsed["rent"],
     }
+
+
+def build_template_xlsx() -> bytes:
+    """Шаблон .xlsx для импорта: заголовки + демонстрационные строки.
+
+    Формат строго соответствует parse_xlsx():
+    - A: год-разделитель (числом) или название месяца (на русском);
+    - B/C/D: показания ХВС / ГВС / electricity (накопительные);
+    - L: аренда, ₽/мес (берётся из любой строки, обычно первой);
+    - M/N/O: три тарифа в одной строке; P: «YYYY-MM», с какого месяца действует.
+    """
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Счетчики"
+
+    # Заголовки (парсер их пропускает: в A не месяц, в M–O не числа)
+    headers = {
+        1: "Год / Месяц",
+        2: "ХВС, м³",
+        3: "ГВС, м³",
+        4: "Электричество, кВт·ч",
+        12: "Аренда, ₽/мес",
+        13: "Тариф ХВС, ₽/м³",
+        14: "Тариф ГВС, ₽/м³",
+        15: "Тариф Эл., ₽/кВт·ч",
+        16: "Тариф действует с",
+    }
+    for col, text in headers.items():
+        cell = ws.cell(row=1, column=col, value=text)
+        cell.font = Font(bold=True)
+
+    # Пример данных: 2025 (январь–март) с тарифом и арендой, затем 2026.
+    # Раскладка по столбцам: A=1, B=2, C=3, D=4, L=12, M=13, N=14, O=15, P=16.
+    example_rows = [
+        {1: 2025},  # год-разделитель
+        {  # показания + аренда + тариф одним блоком
+            1: "январь", 2: 120.0, 3: 60.0, 4: 250.0, 12: 2500.0,
+            13: 8.5, 14: 45.0, 15: 6.2, 16: "2025-01",
+        },
+        {1: "февраль", 2: 135.0, 3: 72.0, 4: 270.0},
+        {1: "март", 2: 150.0, 3: 85.0, 4: 290.0},
+        {1: 2026},  # год-разделитель
+        {1: "январь", 2: 160.0, 3: 90.0, 4: 300.0},
+    ]
+    for i, row_values in enumerate(example_rows, start=2):
+        for col, value in row_values.items():
+            ws.cell(row=i, column=col, value=value)
+
+    widths = {1: 18, 2: 10, 3: 10, 4: 14, 12: 14, 13: 15, 14: 15, 15: 15, 16: 16}
+    for col, width in widths.items():
+        ws.column_dimensions[get_column_letter(col)].width = width
+    ws.freeze_panes = "A2"
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
 
 def build_xlsx(

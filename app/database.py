@@ -1,12 +1,9 @@
 """Подключение к SQLite и базовые утилиты БД."""
-from pathlib import Path
-
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(exist_ok=True)
+from app.config import DATA_DIR
+
 DB_PATH = DATA_DIR / "hometracker.db"
 
 engine = create_engine(
@@ -14,6 +11,17 @@ engine = create_engine(
     echo=False,
     connect_args={"check_same_thread": False},
 )
+
+
+@event.listens_for(engine, "connect")
+def _sqlite_wal(dbapi_connection, connection_record):
+    """WAL-режим: безопасная конкурентная запись (несколько устройств
+    в локальной сети / несколько окон десктоп-приложения)."""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.close()
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

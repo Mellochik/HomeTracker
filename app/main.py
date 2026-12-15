@@ -8,34 +8,18 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from app import excel_io, models, schemas, services
-from app.database import (
-    BASE_DIR,
-    DATA_DIR,
-    SessionLocal,
-    get_db,
-    init_db,
-)
+from app.config import RESOURCE_DIR
+from app.database import get_db, init_db
 
-FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
-SEED_MARKER = DATA_DIR / ".seeded"
+FRONTEND_DIST = RESOURCE_DIR / "frontend" / "dist"
 XLSX_MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # БД создаётся пустой; данные загружаются импортом через интерфейс
+    # (кнопка «Импортировать Excel» на странице «Настройки»).
     init_db()
-    # Первый запуск: если база пуста, рядом лежит Счетчики.xlsx — импортируем.
-    if not SEED_MARKER.exists():
-        db = SessionLocal()
-        try:
-            src = BASE_DIR / "Счетчики.xlsx"
-            if src.exists() and db.query(models.Record).count() == 0:
-                summary = excel_io.import_data(db, src.read_bytes())
-                print(f"[hometracker] автоимпорт из {src.name}: {summary}")
-        except Exception as exc:  # noqa: BLE001
-            print(f"[hometracker] автоимпорт не выполнен: {exc}")
-        finally:
-            db.close()
     yield
 
 
@@ -200,6 +184,16 @@ def update_settings(payload: schemas.SettingsIn, db: Session = Depends(get_db)):
 
 
 # ---------- Excel: импорт и экспорт ----------
+
+@app.get("/api/import-template")
+def import_template():
+    """Шаблон .xlsx для импорта: заголовки + демонстрационные строки."""
+    return Response(
+        content=excel_io.build_template_xlsx(),
+        media_type=XLSX_MEDIA,
+        headers={"Content-Disposition": 'attachment; filename="hometracker-template.xlsx"'},
+    )
+
 
 @app.post("/api/import")
 async def import_excel(file: UploadFile = File(...), db: Session = Depends(get_db)):
