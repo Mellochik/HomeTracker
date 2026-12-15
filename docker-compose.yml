@@ -1,0 +1,13 @@
+services:
+  hometracker:
+    build: .
+    image: hometracker:latest
+    container_name: hometracker
+    restart: unless-stopped
+    ports:
+      - "8000:8000" # хост:контейнер — доступ из локальной сети
+    volumes:
+      - hometracker-data:/data # БД переживает пересборку и обновление образа
+
+volumes:
+  hometracker-data:

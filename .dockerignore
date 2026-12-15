@@ -1,0 +1,25 @@
+# Что не должно попадать в Docker build context
+
+# Git
+.git/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node / сборка фронтенда (внутри образа пересобирается заново)
+node_modules/
+frontend/node_modules/
+frontend/dist/
+npm-cache/
+*.log
+
+# Runtime-данные контейнера (живут в volume, не в контексте)
+data/
+
+# Excel-файлы (импорт теперь выполняется через интерфейс)
+*.xlsx
+
+# Локальные скрипты
+run.bat
