@@ -93,27 +93,33 @@ docker compose logs -f           # смотреть логи (остановка
 ### Доступ из сети
 
 1. Узнать IP сервера: `hostname -I` (Linux) или `ipconfig` (Windows).
-2. Открыть с любого устройства в сети: `http://<IP>:8000`.
+2. Открыть с любого устройства в сети: `http://<IP>:8080`.
 3. Если на сервере включён firewall — открыть порт:
-   `sudo ufw allow 8000/tcp` (или аналог для firewalld/iptables).
+   `sudo ufw allow 8080/tcp` (или аналог для firewalld/iptables).
 4. На роутере можно закрепить IP сервера (DHCP-резервация), чтобы адрес
    не менялся.
 
 ### Данные и бэкап
 
-База лежит в Docker volume `hometracker-data` и переживает пересборку образа
-и `docker compose down`. Бэкап:
+База лежит в папке `./data` рядом с `docker-compose.yml` (bind mount) и
+переживает пересборку образа и `docker compose down`. Бэкап — просто скопировать
+файл `./data/hometracker.db` в любое безопасное место.
+
+В CasaOS проект разворачивается в `/DATA/AppData/HomeTracker` и автоматически
+появляется во вкладке «Приложения»:
 
 ```bash
-docker compose exec hometracker cat /data/hometracker.db > backup.db
-# восстановить: остановить контейнер, положить backup.db в volume, запустить
+git clone https://github.com/Mellochik/HomeTracker.git /DATA/AppData/HomeTracker
+mkdir -p /DATA/AppData/HomeTracker/data
+# положить туда hometracker.db и chown 1000:1000 (uid appuser в контейнере)
+cd /DATA/AppData/HomeTracker && docker compose up -d --build
 ```
 
 ### Управление
 
 ```bash
 docker compose restart hometracker   # перезапуск
-docker compose down                  # остановить (данные в volume сохранятся)
+docker compose down                  # остановить (данные в ./data сохранятся)
 docker compose up -d --build         # обновить после изменений кода
 ```
 
