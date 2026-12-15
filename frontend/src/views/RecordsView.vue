@@ -104,8 +104,10 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <!-- Таблица -->
-    <div class="rounded-xl border bg-card shadow-sm">
+    <!-- Таблица. min-w-0 обязателен: без него широкий стол table
+     раздувает grid-трек и контейнер не скроллится, а страница
+     переполняется; с ним прокрутка идёт внутри контейнера -->
+    <div class="min-w-0 rounded-xl border bg-card shadow-sm">
       <Table class="min-w-[880px]">
         <TableHeader>
           <TableRow class="hover:bg-transparent">

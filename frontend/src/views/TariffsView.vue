@@ -75,7 +75,9 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <div class="rounded-xl border bg-card shadow-sm">
+    <!-- min-w-0: чтобы широкая таблица скроллилась внутри контейнера,
+     а не раздувала grid-трек страницы -->
+    <div class="min-w-0 rounded-xl border bg-card shadow-sm">
       <Table>
         <TableHeader>
           <TableRow class="hover:bg-transparent">
