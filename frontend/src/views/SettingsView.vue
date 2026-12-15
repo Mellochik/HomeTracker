@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from "vue"
 import { toast } from "vue-sonner"
-import { DownloadIcon, MonitorIcon, MoonIcon, SunIcon, UploadIcon } from "@lucide/vue"
+import { DownloadIcon, FileSpreadsheetIcon, MonitorIcon, MoonIcon, SunIcon, UploadIcon } from "@lucide/vue"
 
 import { Button } from "@/components/ui/button"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
@@ -90,6 +90,15 @@ async function doExport() {
     toast.error("Не удалось выгрузить файл")
   }
 }
+
+async function downloadTemplate() {
+  try {
+    await api.downloadImportTemplate()
+    toast.success("Шаблон hometracker-template.xlsx скачан")
+  } catch {
+    toast.error("Не удалось скачать шаблон")
+  }
+}
 </script>
 
 <template>
@@ -141,13 +150,16 @@ async function doExport() {
       <CardHeader>
         <CardTitle>Excel</CardTitle>
         <CardDescription>
-          Импорт полностью заменяет данные в базе содержимым файла в формате
-          «Счетчики.xlsx» (год/месяцы, показания в столбцах B–D, аренда в L,
-          тарифы в M–P). Колонка «Пометки» не используется.
+          Импорт полностью заменяет данные в базе содержимым файла. Формат:
+          год/месяцы в столбце A, показания в B–D, аренда в L, тарифы в M–P.
+          Скачайте шаблон, заполните своими данными и импортируйте.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div class="flex flex-wrap gap-2">
+          <Button variant="outline" @click="downloadTemplate">
+            <FileSpreadsheetIcon /> Скачать шаблон
+          </Button>
           <Button variant="outline" :disabled="importing" @click="pickFile">
             <UploadIcon /> {{ importing ? "Импорт…" : "Импортировать Excel" }}
           </Button>

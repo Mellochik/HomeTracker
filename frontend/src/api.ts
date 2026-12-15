@@ -34,6 +34,18 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
+async function downloadFile(url: string, filename: string) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error("Не удалось скачать файл")
+  const blob = await res.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = objectUrl
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(objectUrl)
+}
+
 export const api = {
   // Записи
   records: (year?: number) =>
@@ -73,15 +85,8 @@ export const api = {
     return request<ImportSummary>("/api/import", { method: "POST", body: fd })
   },
 
-  exportExcel: async () => {
-    const res = await fetch("/api/export")
-    if (!res.ok) throw new Error("Не удалось выгрузить Excel")
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "hometracker.xlsx"
-    a.click()
-    URL.revokeObjectURL(url)
-  },
+  downloadImportTemplate: () =>
+    downloadFile("/api/import-template", "hometracker-template.xlsx"),
+
+  exportExcel: () => downloadFile("/api/export", "hometracker.xlsx"),
 }
