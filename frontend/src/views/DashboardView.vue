@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Chart, type ChartConfiguration, type Plugin } from "chart.js"
+import { type ChartConfiguration } from "chart.js"
 import { DatabaseIcon } from "@lucide/vue"
 
 import ChartCanvas from "@/components/chart-canvas.vue"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import {
   Select,
@@ -13,22 +13,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  MONTHS_SHORT,
-  money,
-  num,
-  periodLabel,
-} from "@/lib/format"
+import { MONTHS_SHORT, money, num } from "@/lib/format"
 import { chartTheme, shadcnScales, shadcnTooltip } from "@/lib/chart-theme"
 import { store, years } from "@/store"
 
+/** Палитра: светлый зелёный → бирюзовый → серо-фиолетовый → тёмно-фиолетовый → фуксия */
 const COLORS = {
-  hvs: "#0ea5e9",
-  gvs: "#f97316",
-  elec: "#eab308",
-  rent: "#ec4899",
-  total: "#8b5cf6",
+  hvs: "#4ade80",
+  gvs: "#2dd4bf",
+  elec: "#a78bfa",
+  rent: "#7c3aed",
+  total: "#d946ef",
 }
+
+/** Счётчики для графика расхода в единицах измерения */
+interface MeterOption {
+  id: "hvs" | "gvs" | "elec"
+  label: string
+  unit: string
+  decimals: number
+  field: "hvs_consumption" | "gvs_consumption" | "elec_consumption"
+  color: string
+}
+
+const METERS: MeterOption[] = [
+  { id: "hvs", label: "ХВС", unit: "м³", decimals: 3, field: "hvs_consumption", color: COLORS.hvs },
+  { id: "gvs", label: "ГВС", unit: "м³", decimals: 3, field: "gvs_consumption", color: COLORS.gvs },
+  { id: "elec", label: "Электроэнергия", unit: "кВт·ч", decimals: 1, field: "elec_consumption", color: COLORS.elec },
+]
+
+const selectedMeter = ref<MeterOption["id"]>("hvs")
+const meter = computed(
+  () => METERS.find((m) => m.id === selectedMeter.value) ?? METERS[0]
+)
 
 const latestYear = computed(() =>
   store.records.length
@@ -77,33 +94,6 @@ const deltaPct = computed(() => {
 
 // --- Графики ---
 
-/** Сумма «Итого» в центре кольцевой диаграммы */
-const centerTextPlugin: Plugin = {
-  id: "centerText",
-  afterDraw(chart) {
-    if ((chart.config as ChartConfiguration).type !== "doughnut") return
-    const area = chart.chartArea
-    if (!area) return
-    const values = (chart.data.datasets[0].data ?? []) as number[]
-    const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0)
-    const x = (area.left + area.right) / 2
-    const y = (area.top + area.bottom) / 2
-    const t = chartTheme()
-    const ctx = chart.ctx
-    const family = Chart.defaults.font.family || "sans-serif"
-    ctx.save()
-    ctx.textAlign = "center"
-    ctx.textBaseline = "middle"
-    ctx.fillStyle = t.tick
-    ctx.font = `11px ${family}`
-    ctx.fillText("Итого", x, y - 10)
-    ctx.fillStyle = t.tooltipText
-    ctx.font = `600 16px ${family}`
-    ctx.fillText(money(total), x, y + 9)
-    ctx.restore()
-  },
-}
-
 const lineConfig = computed<ChartConfiguration>(() => {
   const t = chartTheme()
   return {
@@ -117,15 +107,15 @@ const lineConfig = computed<ChartConfiguration>(() => {
           borderColor: COLORS.total,
           backgroundColor: (ctx: any) => {
             const area = ctx.chart.chartArea
-            if (!area) return "rgba(139, 92, 246, 0.10)"
+            if (!area) return "rgba(217, 70, 239, 0.10)"
             const g = ctx.chart.ctx.createLinearGradient(
               0,
               area.top,
               0,
               area.bottom
             )
-            g.addColorStop(0, "rgba(139, 92, 246, 0.35)")
-            g.addColorStop(1, "rgba(139, 92, 246, 0.02)")
+            g.addColorStop(0, "rgba(217, 70, 239, 0.35)")
+            g.addColorStop(1, "rgba(217, 70, 239, 0.02)")
             return g
           },
           fill: true,
@@ -160,6 +150,68 @@ const lineConfig = computed<ChartConfiguration>(() => {
   }
 })
 
+/** Расход выбранного счётчика в единицах измерения (не рублях) */
+const meterConfig = computed<ChartConfiguration>(() => {
+  const t = chartTheme()
+  const m = meter.value
+  return {
+    type: "line",
+    data: {
+      labels: chartLabels.value,
+      datasets: [
+        {
+          label: `${m.label}, ${m.unit}`,
+          data: yearRecords.value.map((r) => r[m.field]),
+          borderColor: m.color,
+          backgroundColor: `${m.color}1a`,
+          fill: true,
+          tension: 0.45,
+          borderWidth: 2,
+          pointRadius: 0,
+          pointHitRadius: 16,
+          pointHoverRadius: 4,
+          pointHoverBackgroundColor: m.color,
+          pointHoverBorderColor: t.surface,
+          pointHoverBorderWidth: 2,
+          // у первой записи расхода нет — соединяем через пропуск
+          spanGaps: true,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          ...shadcnTooltip(t),
+          callbacks: {
+            label: (ctx: any) =>
+              ctx.parsed.y === null
+                ? ""
+                : ` ${m.label}: ${num(ctx.parsed.y, m.decimals)} ${m.unit}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { maxRotation: 0, autoSkipPadding: 16 },
+        },
+        y: {
+          beginAtZero: true,
+          border: { display: false },
+          grid: { drawTicks: false, color: t.grid },
+          title: { display: true, text: m.unit, color: t.tick },
+          ticks: { padding: 8, maxTicksLimit: 6 },
+        },
+      },
+    },
+  }
+})
+
 const barConfig = computed<ChartConfiguration>(() => {
   const t = chartTheme()
   const series = [
@@ -168,27 +220,18 @@ const barConfig = computed<ChartConfiguration>(() => {
     { label: "Электроэнергия", color: COLORS.elec, data: yearRecords.value.map((r) => r.elec_cost) },
     { label: "Аренда", color: COLORS.rent, data: yearRecords.value.map((r) => r.rent) },
   ]
-  // Скругляем только верхний непустой сегмент стопки — как в shadcn
-  const topIdx = series[0].data.map((_, i) => {
-    for (let j = series.length - 1; j >= 0; j--) {
-      if ((series[j].data[i] ?? 0) > 0) return j
-    }
-    return -1
-  })
   return {
     type: "bar",
     data: {
       labels: chartLabels.value,
+      // Без stack — столбцы видов стоят рядом (сгруппированные),
+      // а не наслаиваются друг на друга
       datasets: series.map((s) => ({
         label: s.label,
         data: s.data,
         backgroundColor: s.color,
-        stack: "s",
-        maxBarThickness: 36,
-        borderRadius: (ctx: any) =>
-          topIdx[ctx.dataIndex] === ctx.datasetIndex
-            ? { topLeft: 5, topRight: 5 }
-            : 0,
+        maxBarThickness: 24,
+        borderRadius: { topLeft: 5, topRight: 5 },
       })),
     },
     options: {
@@ -203,48 +246,7 @@ const barConfig = computed<ChartConfiguration>(() => {
           },
         },
       },
-      scales: shadcnScales(t, { stacked: true }),
-    },
-  }
-})
-
-const doughnutConfig = computed<ChartConfiguration>(() => {
-  const t = chartTheme()
-  return {
-    type: "doughnut",
-    data: {
-      labels: ["ХВС", "ГВС", "Электроэнергия", "Аренда"],
-      datasets: [
-        {
-          data: last.value
-            ? [
-                last.value.hvs_cost,
-                last.value.gvs_cost,
-                last.value.elec_cost,
-                last.value.rent,
-              ]
-            : [0, 0, 0, 0],
-          backgroundColor: [COLORS.hvs, COLORS.gvs, COLORS.elec, COLORS.rent],
-          borderWidth: 0,
-          hoverOffset: 6,
-        },
-      ],
-    },
-    plugins: [centerTextPlugin],
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: "72%",
-      spacing: 2,
-      plugins: {
-        legend: shadcnLegend(t),
-        tooltip: {
-          ...shadcnTooltip(t),
-          callbacks: {
-            label: (ctx: any) => ` ${ctx.label}: ${money(ctx.parsed)}`,
-          },
-        },
-      },
+      scales: shadcnScales(t),
     },
   }
 })
@@ -381,9 +383,9 @@ function shadcnLegend(t: ReturnType<typeof chartTheme>) {
         </Card>
       </div>
 
-      <!-- Линейный график + структура -->
-      <div class="grid gap-4 lg:grid-cols-3">
-        <Card class="lg:col-span-2">
+      <!-- Два линейных графика рядом -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <Card>
           <CardHeader>
             <CardTitle>Динамика итоговых расходов, ₽</CardTitle>
             <CardDescription>Сумма всех платежей по месяцам</CardDescription>
@@ -394,11 +396,25 @@ function shadcnLegend(t: ReturnType<typeof chartTheme>) {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Структура последнего месяца</CardTitle>
-            <CardDescription>{{ last ? periodLabel(last.year, last.month) : "—" }}</CardDescription>
+            <CardTitle>Расход по счётчикам</CardTitle>
+            <CardDescription>
+              Расход за месяц в единицах измерения
+            </CardDescription>
+            <CardAction>
+              <Select v-model="selectedMeter">
+                <SelectTrigger size="sm" class="w-44">
+                  <SelectValue placeholder="Счётчик" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="m in METERS" :key="m.id" :value="m.id">
+                    {{ m.label }}, {{ m.unit }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </CardAction>
           </CardHeader>
           <CardContent>
-            <ChartCanvas :config="doughnutConfig" class="h-60 sm:h-72" />
+            <ChartCanvas :config="meterConfig" class="h-60 sm:h-72" />
           </CardContent>
         </Card>
       </div>
