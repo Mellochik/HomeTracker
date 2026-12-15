@@ -1,0 +1,2 @@
+# Windows-скрипты должны иметь CRLF, иначе cmd.exe парсит их с ошибками
+*.bat text eol=crlf

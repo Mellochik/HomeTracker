@@ -9,6 +9,10 @@ node_modules/
 dist/
 npm-cache/
 
+# --- PyInstaller ---
+build/
+app.ico
+
 # --- Runtime data & logs ---
 data/
 *.log

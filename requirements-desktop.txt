@@ -1,0 +1,7 @@
+# Зависимости десктоп-версии HomeTracker:
+# база (requirements.txt) + нативное окно + сборка EXE.
+# Установка: pip install -r requirements-desktop.txt
+-r requirements.txt
+pywebview==6.2.1
+pyinstaller==6.22.3
+pillow==13.0.0  # только для генерации иконки (tools/make_icon.py)
