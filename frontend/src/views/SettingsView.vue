@@ -191,7 +191,7 @@ async function downloadTemplate() {
       </CardHeader>
       <CardContent>
         <p class="text-sm text-muted-foreground">
-          HomeTracker — замена Excel-таблицы «Счетчики.xlsx» для учёта
+          HomeTracker — приложение для учёта
           коммунальных расходов. Стек: FastAPI + SQLAlchemy + SQLite (backend),
           Vue 3 + Tailwind CSS + shadcn-vue + Chart.js (frontend).
           Данные хранятся в файле <code class="rounded bg-muted px-1 py-0.5">data/hometracker.db</code>.

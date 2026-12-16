@@ -1,6 +1,6 @@
 # HomeTracker — учёт коммунальных расходов
 
-Замена Excel-таблицы «Счетчики.xlsx»: FastAPI (SQLite + SQLAlchemy) + Vue 3 / Vite / Tailwind / Chart.js в стиле shadcn/ui.
+Приложение: FastAPI (SQLite + SQLAlchemy) + Vue 3 / Vite / Tailwind / Chart.js в стиле shadcn/ui.
 
 ## Возможности
 

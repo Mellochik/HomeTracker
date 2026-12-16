@@ -1,4 +1,4 @@
-"""Импорт данных из Excel (формат \"Счетчики.xlsx\") и выгрузка в Excel.
+"""Импорт данных из Excel и выгрузка в Excel.
 
 Структура исходного файла:
 - колонка A: год (числом) или название месяца;
@@ -166,7 +166,7 @@ def build_template_xlsx() -> bytes:
     """
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "Счетчики"
+    ws.title = "HomeTracker"
 
     # Заголовки (парсер их пропускает: в A не месяц, в M–O не числа)
     headers = {
@@ -261,7 +261,7 @@ if __name__ == "__main__":
 
     from app.database import SessionLocal, init_db
 
-    parser = argparse.ArgumentParser(description="Импорт Счетчики.xlsx в базу данных")
+    parser = argparse.ArgumentParser(description="Импорт данных из Excel в базу данных")
     parser.add_argument("xlsx", nargs="?", default="Счетчики.xlsx")
     args = parser.parse_args()
 
