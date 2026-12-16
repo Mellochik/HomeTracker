@@ -212,6 +212,8 @@ const meterConfig = computed<ChartConfiguration>(() => {
   }
 })
 
+/** Расходы по видам платежей: сгруппированные столбцы по месяцам.
+ *  Год в заголовке не дублируем — выбранный год и так виден сверху */
 const barConfig = computed<ChartConfiguration>(() => {
   const t = chartTheme()
   const series = [
@@ -419,16 +421,17 @@ function shadcnLegend(t: ReturnType<typeof chartTheme>) {
         </Card>
       </div>
 
-      <!-- Стопочная диаграмма -->
+      <!-- Сгруппированная диаграмма расходов по видам -->
       <Card>
         <CardHeader>
-          <CardTitle>Расходы по видам, ₽ ({{ isAll ? "все годы" : year }})</CardTitle>
+          <CardTitle>Расходы по видам, ₽</CardTitle>
           <CardDescription>Вклад каждого вида платежа в итоговую сумму</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartCanvas :config="barConfig" class="h-64 sm:h-80" />
         </CardContent>
       </Card>
+
     </template>
   </div>
 </template>

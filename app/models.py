@@ -7,7 +7,7 @@
 """
 from decimal import Decimal
 
-from sqlalchemy import Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -25,6 +25,27 @@ class Record(Base):
     hvs: Mapped[Decimal] = mapped_column(Numeric(10, 3))  # ХВС, м³ (накопительные показания)
     gvs: Mapped[Decimal] = mapped_column(Numeric(10, 3))  # ГВС, м³
     elec: Mapped[Decimal] = mapped_column(Numeric(10, 3))  # Электроэнергия, кВт·ч
+
+
+class Attachment(Base):
+    """Фото показаний счётчиков, привязанное к записи журнала.
+
+    Сам файл лежит в data/attachments/ под UUID-именем (см. config.py),
+    в БД — только метаданные. При удалении записи строки вложений и
+    файлы на диске удаляет endpoint delete_record (PRAGMA foreign_keys
+    выключена, поэтому каскад на уровне БД не срабатывает).
+    """
+
+    __tablename__ = "attachments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    record_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("records.id"), index=True
+    )
+    stored_name: Mapped[str] = mapped_column(String(64))  # uuid-имя файла на диске
+    filename: Mapped[str] = mapped_column(String(255))  # исходное имя файла
+    content_type: Mapped[str] = mapped_column(String(32))  # image/jpeg|png|webp
+    size: Mapped[int] = mapped_column(Integer)  # байтов
 
 
 class Tariff(Base):

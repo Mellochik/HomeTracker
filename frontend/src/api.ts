@@ -1,4 +1,5 @@
 import type {
+  Attachment,
   ImportSummary,
   RecordDraft,
   RecordOut,
@@ -59,6 +60,26 @@ export const api = {
 
   deleteRecord: (id: number) =>
     request<void>(`/api/records/${id}`, { method: "DELETE" }),
+
+  // Фото к записям
+  uploadAttachment: (recordId: number, file: File) => {
+    const fd = new FormData()
+    fd.append("file", file)
+    return request<Attachment>(
+      `/api/records/${recordId}/attachments`,
+      { method: "POST", body: fd }
+    )
+  },
+
+  deleteAttachment: (id: number) =>
+    request<void>(`/api/attachments/${id}`, { method: "DELETE" }),
+
+  /** URL файла фото для <img src> (отдаётся бэкендом как есть) */
+  attachmentUrl: (id: number) => `/api/attachments/${id}`,
+
+  /** Скачать вложение под исходным именем файла */
+  downloadAttachment: (id: number, filename: string) =>
+    downloadFile(`/api/attachments/${id}`, filename),
 
   // Тарифы
   tariffs: () => request<Tariff[]>("/api/tariffs"),

@@ -1,18 +1,23 @@
 """HomeTracker — API для учёта коммунальных расходов + раздача фронтенда."""
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from app import excel_io, models, schemas, services
-from app.config import RESOURCE_DIR
+from app.config import ATTACHMENTS_DIR, RESOURCE_DIR
 from app.database import get_db, init_db
 
 FRONTEND_DIST = RESOURCE_DIR / "frontend" / "dist"
 XLSX_MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+# Типы изображений, которые можно прикрепить к записи: MIME → расширение
+IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 МБ
 
 
 @asynccontextmanager
@@ -91,6 +96,7 @@ def update_record(
     record.gvs = payload.gvs
     record.elec = payload.elec
     db.commit()
+    db.refresh(record)  # страховка: значения из БД (Numeric) вместо входных
     updated = next(
         (r for r in services.compute_records(db) if r.id == record_id), None
     )
@@ -104,8 +110,91 @@ def delete_record(record_id: int, db: Session = Depends(get_db)):
     record = db.get(models.Record, record_id)
     if record is None:
         raise HTTPException(404, "Запись не найдена")
+    # Стираем вложения: сначала собираем пути файлов, потом удаляем
+    # строки БД и саму запись, затем файлы с диска
+    paths = [
+        ATTACHMENTS_DIR / a.stored_name
+        for a in db.query(models.Attachment).filter_by(record_id=record_id).all()
+    ]
+    db.query(models.Attachment).filter_by(record_id=record_id).delete()
     db.delete(record)
     db.commit()
+    for p in paths:
+        p.unlink(missing_ok=True)
+
+
+# ---------- Фото показаний (вложения к записям) ----------
+
+@app.get(
+    "/api/records/{record_id}/attachments",
+    response_model=list[schemas.AttachmentOut],
+)
+def list_attachments(record_id: int, db: Session = Depends(get_db)):
+    if db.get(models.Record, record_id) is None:
+        raise HTTPException(404, "Запись не найдена")
+    return (
+        db.query(models.Attachment)
+        .filter_by(record_id=record_id)
+        .order_by(models.Attachment.id)
+        .all()
+    )
+
+
+@app.post(
+    "/api/records/{record_id}/attachments",
+    response_model=schemas.AttachmentOut,
+    status_code=201,
+)
+async def upload_attachment(
+    record_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)
+):
+    if db.get(models.Record, record_id) is None:
+        raise HTTPException(404, "Запись не найдена")
+    ext = IMAGE_TYPES.get(file.content_type or "")
+    if ext is None:
+        raise HTTPException(400, "Можно прикреплять только фото: JPEG, PNG или WebP")
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, "Файл пустой")
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise HTTPException(400, "Фото больше 10 МБ")
+    # На диск — под UUID-именем (безопасно для путей, без коллизий);
+    # исходное имя хранится в БД для отображения
+    stored_name = f"{uuid.uuid4().hex}{ext}"
+    (ATTACHMENTS_DIR / stored_name).write_bytes(data)
+    attachment = models.Attachment(
+        record_id=record_id,
+        stored_name=stored_name,
+        filename=(file.filename or "photo")[:255],
+        content_type=file.content_type or "",
+        size=len(data),
+    )
+    db.add(attachment)
+    db.commit()
+    db.refresh(attachment)
+    return attachment
+
+
+@app.get("/api/attachments/{attachment_id}")
+def download_attachment(attachment_id: int, db: Session = Depends(get_db)):
+    """Отдаёт файл фото (для превью в интерфейсе)."""
+    attachment = db.get(models.Attachment, attachment_id)
+    if attachment is None:
+        raise HTTPException(404, "Фото не найдено")
+    path = ATTACHMENTS_DIR / attachment.stored_name
+    if not path.exists():
+        raise HTTPException(404, "Файл фото отсутствует на диске")
+    return FileResponse(path, media_type=attachment.content_type)
+
+
+@app.delete("/api/attachments/{attachment_id}", status_code=204)
+def delete_attachment(attachment_id: int, db: Session = Depends(get_db)):
+    attachment = db.get(models.Attachment, attachment_id)
+    if attachment is None:
+        raise HTTPException(404, "Фото не найдено")
+    db.delete(attachment)
+    db.commit()
+    (ATTACHMENTS_DIR / attachment.stored_name).unlink(missing_ok=True)
 
 
 # ---------- Тарифы ----------

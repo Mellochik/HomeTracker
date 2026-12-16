@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { PencilIcon, PlusIcon, Trash2Icon } from "@lucide/vue"
+import { PaperclipIcon, PencilIcon, PlusIcon, Trash2Icon } from "@lucide/vue"
 import { computed, ref } from "vue"
 import { toast } from "vue-sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import AttachmentsDialog from "@/components/AttachmentsDialog.vue"
 import ConfirmDialog from "@/components/ConfirmDialog.vue"
 import RecordDialog from "@/components/RecordDialog.vue"
 import {
@@ -64,6 +65,14 @@ function openEdit(record: RecordOut) {
   dialogOpen.value = true
 }
 
+/** Просмотр всех фото, прикреплённых к записи */
+const attachmentsRecord = ref<RecordOut | null>(null)
+const attachmentsOpen = ref(false)
+function openAttachments(record: RecordOut) {
+  attachmentsRecord.value = record
+  attachmentsOpen.value = true
+}
+
 async function confirmDelete() {
   if (!toDelete.value) return
   try {
@@ -108,7 +117,7 @@ async function confirmDelete() {
      раздувает grid-трек и контейнер не скроллится, а страница
      переполняется; с ним прокрутка идёт внутри контейнера -->
     <div class="min-w-0 rounded-xl border bg-card shadow-sm">
-      <Table class="min-w-[880px]">
+      <Table class="min-w-[960px]">
         <TableHeader>
           <TableRow class="hover:bg-transparent">
             <TableHead rowspan="2" class="w-[130px]">Период</TableHead>
@@ -117,6 +126,7 @@ async function confirmDelete() {
             <TableHead colspan="4" class="border-b text-center">Сумма, ₽</TableHead>
             <TableHead rowspan="2" class="text-right">Итого</TableHead>
             <TableHead rowspan="2">Тариф</TableHead>
+            <TableHead rowspan="2" class="text-center">Вложение</TableHead>
             <TableHead rowspan="2" class="w-[90px]"></TableHead>
           </TableRow>
           <TableRow class="hover:bg-transparent">
@@ -172,6 +182,20 @@ async function confirmDelete() {
               </Badge>
               <span v-else class="text-muted-foreground">—</span>
             </TableCell>
+            <TableCell class="text-center">
+              <!-- Есть фото: кнопка открывает просмотрщик всех вложений -->
+              <Button
+                v-if="r.attachments.length"
+                variant="ghost"
+                size="icon"
+                class="h-8 w-8"
+                :title="`Просмотр фото (${r.attachments.length})`"
+                @click="openAttachments(r)"
+              >
+                <PaperclipIcon />
+              </Button>
+              <span v-else class="text-muted-foreground">—</span>
+            </TableCell>
             <TableCell>
               <div class="flex gap-1">
                 <Button
@@ -196,7 +220,7 @@ async function confirmDelete() {
             </TableCell>
           </TableRow>
           <TableRow v-if="filtered.length === 0" class="hover:bg-transparent">
-            <TableCell colspan="14" class="py-10 text-center text-muted-foreground">
+            <TableCell colspan="15" class="py-10 text-center text-muted-foreground">
               Нет записей. Нажмите «Добавить запись» или импортируйте Excel-файл.
             </TableCell>
           </TableRow>
@@ -207,7 +231,7 @@ async function confirmDelete() {
             <TableCell class="text-right font-semibold tabular-nums">
               {{ money(periodTotal) }}
             </TableCell>
-            <TableCell colspan="2"></TableCell>
+            <TableCell colspan="3"></TableCell>
           </TableRow>
         </TableFooter>
       </Table>
@@ -218,6 +242,8 @@ async function confirmDelete() {
       :record="editing"
       @saved="toast.success($event)"
     />
+
+    <AttachmentsDialog v-model:open="attachmentsOpen" :record="attachmentsRecord" />
 
     <ConfirmDialog
       :open="toDelete !== null"

@@ -25,6 +25,11 @@ hiddenimports = [
     "uvicorn.logging",
     "uvicorn.loops.asyncio",
     "uvicorn.protocols.http.h11_impl",
+    # SQLAlchemy: диалекты и драйверы могут подгружаться динамически
+    # (importlib), статический анализ их не видит — страхуем бандл
+    "sqlalchemy",
+    "sqlalchemy.dialects.sqlite",
+    "sqlalchemy.dialects.sqlite.pysqlite",
 ]
 
 icon = "app.ico" if os.path.exists("app.ico") else None

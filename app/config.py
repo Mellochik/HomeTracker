@@ -50,4 +50,8 @@ def data_dir() -> Path:
 DATA_DIR = data_dir()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+# Фото показаний счётчиков (вложения к записям журнала)
+ATTACHMENTS_DIR = DATA_DIR / "attachments"
+ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+
 RESOURCE_DIR = resource_dir()

@@ -7,6 +7,17 @@ export interface Tariff {
   elec_price: number
 }
 
+export interface Attachment {
+  id: number
+  record_id: number
+  /** Исходное имя файла */
+  filename: string
+  /** MIME-тип: image/jpeg | image/png | image/webp */
+  content_type: string
+  /** Размер в байтах */
+  size: number
+}
+
 export interface RecordOut {
   id: number
   year: number
@@ -29,6 +40,8 @@ export interface RecordOut {
   total: number
   /** Тариф, действовавший в этом месяце */
   tariff: Tariff | null
+  /** Прикреплённые фото показаний */
+  attachments: Attachment[]
 }
 
 export interface RecordDraft {

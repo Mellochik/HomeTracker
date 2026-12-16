@@ -58,6 +58,10 @@ def compute_records(db: Session, year: int | None = None) -> list[schemas.Record
     )
     tariffs = db.query(models.Tariff).order_by(models.Tariff.effective_from).all()
     rent = get_settings(db).rent
+    # Фото показаний: один запрос + группировка по record_id (без N+1)
+    att_by_record: dict[int, list[models.Attachment]] = {}
+    for a in db.query(models.Attachment).order_by(models.Attachment.id).all():
+        att_by_record.setdefault(a.record_id, []).append(a)
 
     result: list[schemas.RecordOut] = []
     prev: dict[str, Decimal] = {}
@@ -108,6 +112,10 @@ def compute_records(db: Session, year: int | None = None) -> list[schemas.Record
                     tariff=(
                         schemas.TariffOut.model_validate(tariff) if tariff else None
                     ),
+                    attachments=[
+                        schemas.AttachmentOut.model_validate(a)
+                        for a in att_by_record.get(r.id, [])
+                    ],
                 )
             )
         prev = readings

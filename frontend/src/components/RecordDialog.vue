@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { CameraIcon, XIcon } from "@lucide/vue"
 import { computed, reactive, ref, watch } from "vue"
 
+import { api } from "@/api"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -51,7 +53,12 @@ const yearOptions = computed(() => {
 watch(
   () => props.open,
   (open) => {
-    if (!open) return
+    if (!open) {
+      // Диалог закрыт — освобождаем object URL локальных превью фото
+      pendingPhotos.value.forEach((p) => URL.revokeObjectURL(p.url))
+      pendingPhotos.value = []
+      return
+    }
     error.value = ""
     const last = store.records[store.records.length - 1]
     if (props.record) {
@@ -75,6 +82,84 @@ watch(
   }
 )
 
+// --- Фото показаний ---
+// У существующей записи фото грузятся сразу (id уже есть).
+// У новой записи id ещё нет, поэтому файлы ставятся в очередь
+// с локальным превью и грузятся после создания записи (см. submit()).
+const photoInput = ref<HTMLInputElement | null>(null)
+const uploadingPhoto = ref(false)
+const pendingPhotos = ref<{ file: File; url: string }[]>([])
+/** Бэкенд принимает файлы до 10 МБ (JPEG/PNG/WebP) */
+const MAX_PHOTO_SIZE = 10 * 1024 * 1024
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"]
+
+function pickPhoto() {
+  photoInput.value?.click()
+}
+
+function clearPendingPhotos() {
+  pendingPhotos.value.forEach((p) => URL.revokeObjectURL(p.url))
+  pendingPhotos.value = []
+}
+
+async function onPhotoChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = "" // сброс, чтобы повторный выбор того же файла дал change
+  const record = props.record
+  uploadingPhoto.value = true
+  let attached = 0
+  for (const file of files) {
+    if (!PHOTO_TYPES.includes(file.type)) {
+      error.value = `Файл «${file.name}» не подходит: нужен JPEG, PNG или WebP`
+      continue
+    }
+    if (file.size > MAX_PHOTO_SIZE) {
+      error.value = `Файл «${file.name}» слишком большой: максимум 10 МБ`
+      continue
+    }
+    if (record) {
+      try {
+        const attachment = await api.uploadAttachment(record.id, file)
+        // Мутируем запись в сторе напрямую — диалог и таблица обновятся сразу
+        record.attachments.push(attachment)
+        attached++
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : "Не удалось прикрепить фото"
+      }
+    } else {
+      // Новая запись: превью локальное (object URL), upload — после сохранения
+      pendingPhotos.value.push({ file, url: URL.createObjectURL(file) })
+      error.value = ""
+    }
+  }
+  if (attached) {
+    emit("saved", attached === 1 ? "Фото прикреплено" : `Прикреплено фото: ${attached}`)
+  }
+  uploadingPhoto.value = false
+}
+
+function removePendingPhoto(index: number) {
+  const item = pendingPhotos.value[index]
+  if (!item) return
+  URL.revokeObjectURL(item.url)
+  pendingPhotos.value.splice(index, 1)
+}
+
+async function removePhoto(id: number) {
+  const record = props.record
+  if (!record) return
+  error.value = ""
+  try {
+    await api.deleteAttachment(id)
+    const idx = record.attachments.findIndex((a) => a.id === id)
+    if (idx >= 0) record.attachments.splice(idx, 1)
+    emit("saved", "Фото удалено")
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : "Не удалось удалить фото"
+  }
+}
+
 async function submit() {
   const hvs = Number(form.hvs)
   const gvs = Number(form.gvs)
@@ -97,7 +182,36 @@ async function submit() {
       { year: Number(form.year), month: Number(form.month), hvs, gvs, elec },
       props.record?.id
     )
-    emit("saved", props.record ? "Показания обновлены" : "Запись добавлена")
+    let message = props.record ? "Показания обновлены" : "Запись добавлена"
+    // Новая запись с очередью фото: saveRecord() уже перезагрузил данные —
+    // находим созданную запись по году/месяцу и грузим отложенные файлы
+    if (!props.record && pendingPhotos.value.length) {
+      const created = store.records.find(
+        (r) => r.year === Number(form.year) && r.month === Number(form.month)
+      )
+      const failed: string[] = []
+      for (const p of pendingPhotos.value) {
+        if (!created) {
+          failed.push(p.file.name)
+          continue
+        }
+        try {
+          await api.uploadAttachment(created.id, p.file)
+        } catch {
+          failed.push(p.file.name)
+        }
+      }
+      const uploaded = pendingPhotos.value.length - failed.length
+      if (failed.length) {
+        // Запись уже создана — сообщаем, какие фото не долетели
+        message = `Запись добавлена, но фото не загрузились: ${failed.join(", ")}`
+      } else if (uploaded) {
+        message =
+          uploaded === 1 ? "Запись добавлена с фото" : `Запись добавлена с фото: ${uploaded}`
+      }
+      clearPendingPhotos() // освобождаем локальные превью
+    }
+    emit("saved", message)
     emit("update:open", false)
   } catch (e) {
     error.value = e instanceof Error ? e.message : "Не удалось сохранить запись"
@@ -161,6 +275,74 @@ async function submit() {
             <Input v-model="form.elec" type="number" step="0.1" min="0" placeholder="0.0" />
           </Field>
         </div>
+
+        <!-- Фото показаний: у новой записи фото сначала выбираются (локальное
+         превью), а грузятся на сервер уже после сохранения; у существующей —
+         сразу -->
+        <Field>
+          <FieldLabel>Вложения</FieldLabel>
+          <input
+            ref="photoInput"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            class="hidden"
+            @change="onPhotoChange"
+          />
+          <div class="flex flex-wrap items-center gap-3">
+            <div
+              v-for="a in props.record?.attachments ?? []"
+              :key="a.id"
+              class="group relative h-20 w-28 shrink-0 overflow-hidden rounded-md border bg-muted"
+              :title="a.filename"
+            >
+              <img
+                :src="api.attachmentUrl(a.id)"
+                :alt="a.filename"
+                class="h-full w-full object-cover"
+              />
+              <Button
+                variant="secondary"
+                size="icon"
+                class="absolute right-1 top-1 h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                title="Удалить фото"
+                @click="removePhoto(a.id)"
+              >
+                <XIcon />
+              </Button>
+            </div>
+            <div
+              v-for="(p, i) in pendingPhotos"
+              :key="p.url"
+              class="group relative h-20 w-28 shrink-0 overflow-hidden rounded-md border bg-muted"
+              :title="p.file.name"
+            >
+              <img :src="p.url" :alt="p.file.name" class="h-full w-full object-cover" />
+              <Button
+                variant="secondary"
+                size="icon"
+                class="absolute right-1 top-1 h-6 w-6 opacity-0 transition-opacity group-hover:opacity-100"
+                title="Убрать из списка"
+                @click="removePendingPhoto(i)"
+              >
+                <XIcon />
+              </Button>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              :disabled="uploadingPhoto"
+              @click="pickPhoto"
+            >
+              <CameraIcon />
+              {{ uploadingPhoto ? "Загрузка…" : "Добавить фото" }}
+            </Button>
+          </div>
+          <p v-if="!props.record" class="text-xs text-muted-foreground">
+            Фото будут загружены после сохранения записи
+          </p>
+        </Field>
+
         <p v-if="error" class="text-sm font-medium text-destructive">{{ error }}</p>
       </div>
       <DialogFooter>
