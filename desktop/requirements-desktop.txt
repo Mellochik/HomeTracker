@@ -1,0 +1,9 @@
+# Зависимости десктоп-версии HomeTracker:
+# база бэкенда (backend/pyproject.toml) + нативное окно + сборка EXE.
+# Установка (из каталога backend/, после `uv sync`):
+#     .venv\Scripts\python.exe -m pip install -r ..\desktop\requirements-desktop.txt
+fastapi[standard]>=0.115
+openpyxl>=3.1
+sqlalchemy>=2.0
+pywebview>=6.2
+pyinstaller>=6.22

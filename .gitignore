@@ -2,12 +2,10 @@
 .venv/
 __pycache__/
 *.py[cod]
-.unsloth-packages/
 
 # --- Node / frontend build ---
 node_modules/
 dist/
-npm-cache/
 
 # --- PyInstaller ---
 build/

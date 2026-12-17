@@ -24,12 +24,12 @@ def resource_dir() -> Path:
     """Каталог с bundled-ресурсами (фронтенд dist/, seed-файл).
 
     В PyInstaller-сборке это sys._MEIPASS, куда упакованы dist/ и xlsx;
-    в обычном запуске — корень репозитория (родитель каталога app/).
+    в обычном запуске — корень репозитория (backend/app/ → два уровня вверх).
     """
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         return Path(meipass)
-    return Path(__file__).resolve().parents[1]
+    return Path(__file__).resolve().parents[2]
 
 
 def data_dir() -> Path:

@@ -4,16 +4,16 @@ r"""HomeTracker — десктопный клиент Windows.
 (pywebview + WebView2). Не требует браузер, терминал и Python —
 только собранный exe.
 
-Источники и сборка:
-    build_desktop.bat                        — полная сборка (фронтенд + exe)
-    python -m PyInstaller desktop.spec       — только PyInstaller
-    .venv\Scripts\python.exe desktop.py      — запуск из исходников
+Источники и сборка (каталог desktop/):
+    build_desktop.bat                               — полная сборка (фронтенд + exe)
+    python -m PyInstaller desktop.spec              — только PyInstaller
+    ..\backend\.venv\Scripts\python.exe desktop.py — запуск из исходников
 
 Переменные окружения (необязательные):
     HOMETRACKER_PORT     — фиксированный порт вместо автоподбора свободного
                            (удобно для тестов);
     HOMETRACKER_DATA_DIR — каталог данных. В собранном exe по умолчанию
-                           %LOCALAPPDATA%\HomeTracker\data (см. app/config.py).
+                           %LOCALAPPDATA%\HomeTracker\data (см. backend/app/config.py).
 """
 import ctypes
 import os
@@ -25,7 +25,13 @@ import time
 import uvicorn
 import webview
 
-from app.main import app  # noqa: F401 — бэкенд должен быть виден PyInstaller
+# Запуск из исходников: пакет app лежит в ../backend (в PyInstaller-сборке
+# путь к нему прописан в pathex внутри desktop.spec).
+_BACKEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend")
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+from app.main import app  # noqa: E402,F401 — бэкенд должен быть виден PyInstaller
 
 ERROR_ALREADY_EXISTS = 183
 MB_ICONINFORMATION = 0x40000

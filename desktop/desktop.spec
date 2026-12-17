@@ -1,18 +1,24 @@
 # -*- mode: python ; coding: utf-8 -*-
 r"""PyInstaller spec десктоп-приложения HomeTracker (Windows, onedir).
 
-Сборка:  python -m PyInstaller desktop.spec --noconfirm
+Сборка:  cd desktop && python -m PyInstaller desktop.spec --noconfirm
          или build_desktop.bat (сначала собирает фронтенд)
-Результат: dist\HomeTracker\HomeTracker.exe (+ папка _internal с ресурсами)
-Данные:   %LOCALAPPDATA%\HomeTracker\data (см. app/config.py)
+Результат: desktop\dist\HomeTracker\HomeTracker.exe (+ папка _internal с ресурсами)
+Данные:   %LOCALAPPDATA%\HomeTracker\data (см. backend/app/config.py)
 """
 
 import os
 
 import webview  # нужен, чтобы прописать hookspath на собственные хуки pywebview
 
+HERE = SPECPATH  # каталог desktop/
+
 # Фронтенд: готовый SPA; бэкенд раздаёт его из _MEIPASS/frontend/dist.
-datas_frontend = [("frontend/dist", "frontend/dist")]
+datas_frontend = [(os.path.join(HERE, "..", "frontend", "dist"), "frontend/dist")]
+
+# Бэкенд (пакет app/) лежит в ../backend —pathex, чтобы PyInstaller
+# нашёл импорты desktop.py при статическом анализе.
+pathex = [os.path.join(HERE, "..", "backend")]
 
 # У pywebview есть собственные хуки (JS-мост, DLL WebView2) —
 # прописываем каталог явно, чтобы они гарантированно применились.
@@ -32,11 +38,12 @@ hiddenimports = [
     "sqlalchemy.dialects.sqlite.pysqlite",
 ]
 
-icon = "app.ico" if os.path.exists("app.ico") else None
+icon_path = os.path.join(HERE, "app.ico")
+icon = icon_path if os.path.exists(icon_path) else None
 
 a = Analysis(
-    ["desktop.py"],
-    pathex=[],
+    [os.path.join(HERE, "desktop.py")],
+    pathex=pathex,
     binaries=[],
     datas=datas_frontend,
     hiddenimports=hiddenimports,

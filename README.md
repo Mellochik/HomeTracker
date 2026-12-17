@@ -4,7 +4,7 @@
 
 ## Возможности
 
-- **Дашборд** — графики: расход воды/электричества и суммы по месяцам, итоговые затраты с учётом аренды.
+- **Обзор** — графики: расход воды/электричества и суммы по месяцам, итоговые затраты с учётом аренды.
 - **Записи** — журнал показаний (ХВС / ГВС / электричество), расход и суммы считаются автоматически по формулам Excel: расход = текущее показание − предыдущее, сумма = расход × тариф, итого = сумма + аренда. Добавление / редактирование / удаление записей.
 - **Тарифы** — справочник тарифов с датой вступления в силу (2025-01, 2026-01, 2026-10); для каждого месяца подбирается актуальный тариф.
 - **Настройки** — размер аренды, ₽/мес; импорт данных из Excel (при первом
@@ -15,22 +15,26 @@
 ## Структура
 
 ```
-app/            — бэкенд FastAPI
-  main.py       — API + раздача собранного фронтенда
-  config.py     — пути и каталог данных (env-настройки, Docker/десктоп)
-  models.py     — SQLAlchemy-модели (Record, Tariff, AppSettings)
-  services.py   — расчёты (расход, суммы, итог)
-  excel_io.py   — импорт/экспорт .xlsx (openpyxl)
-  schemas.py    — Pydantic-схемы
-data/           — hometracker.db (SQLite), создаётся автоматически
-frontend/       — Vue-приложение (исходники + dist/ после сборки)
-Dockerfile      — образ для локальной сети (multi-stage: Node → Python)
+backend/          — бэкенд FastAPI
+  app/            — код приложения
+    main.py       — API + раздача собранного фронтенда
+    config.py     — пути и каталог данных (env-настройки, Docker/десктоп)
+    models.py     — SQLAlchemy-модели (Record, Tariff, AppSettings)
+    services.py   — расчёты (расход, суммы, итог)
+    excel_io.py   — импорт/экспорт .xlsx (openpyxl)
+    schemas.py    — Pydantic-схемы
+  pyproject.toml  — зависимости бэкенда (uv)
+  uv.lock         — лок-файл зависимостей
+frontend/         — Vue-приложение (исходники + dist/ после сборки)
+desktop/          — десктопный клиент Windows (pywebview + WebView2)
+  desktop.py      — точка входа: сервер в фоне + нативное окно
+  desktop.spec    — конфиг PyInstaller (onedir)
+  build_desktop.bat — полная сборка exe (фронтенд + PyInstaller)
+  requirements-desktop.txt — зависимости десктоп-версии
+data/             — hometracker.db (SQLite), создаётся автоматически
+Dockerfile        — образ для локальной сети (multi-stage: Node → Python + uv)
 docker-compose.yml — запуск контейнера с persistent-томом для БД
-desktop.py      — десктопный клиент Windows (pywebview + WebView2)
-desktop.spec    — конфиг PyInstaller (onedir)
-build_desktop.bat — полная сборка exe (фронтенд + PyInstaller)
-tools/make_icon.py — генератор app.ico
-requirements-desktop.txt — зависимости десктоп-версии
+run.bat           — быстрый запуск на Windows
 ```
 
 ## Настройки (переменные окружения)
@@ -50,14 +54,17 @@ requirements-desktop.txt — зависимости десктоп-версии
 run.bat
 ```
 
+Скрипт использует `backend\.venv` (создаётся на шаге 1 варианта 2),
+сам соберёт фронтенд при необходимости и поднимет сервер.
 Затем открыть http://127.0.0.1:8000
 
 ### Вариант 2 — вручную
 
-1. Установить зависимости бэкенда (один раз):
+1. Установить зависимости бэкенда (один раз, нужен [uv](https://docs.astral.sh/uv/)):
 
 ```
-pip install -r requirements.txt
+cd backend
+uv sync
 ```
 
 2. Собрать фронтенд (один раз, нужен Node.js):
@@ -66,13 +73,13 @@ pip install -r requirements.txt
 cd frontend
 npm install
 npm run build
-cd ..
 ```
 
 3. Запустить сервер:
 
 ```
-python -m uvicorn app.main:app --port 8000
+cd backend
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
 ```
 
 Открыть http://127.0.0.1:8000
@@ -131,20 +138,23 @@ docker compose up -d --build         # обновить после измене�
 
 ### Сборка
 
-Нужны Python 3.13 (или 3.11+), Node.js и Docker не нужен:
+Нужны Python 3.12+ и Node.js; Docker не требуется:
 
 ```
-pip install -r requirements-desktop.txt
-build_desktop.bat
+cd backend
+uv sync
+.venv\Scripts\python.exe -m pip install -r ..\desktop\requirements-desktop.txt
+cd ..
+desktop\build_desktop.bat
 ```
 
-Скрипт сгенерирует иконку (если её нет), соберёт фронтенд и запустит
-PyInstaller. Результат — `dist\HomeTracker\HomeTracker.exe` (папка `_internal`
-рядом нужна для работы; переносить приложение можно целиком).
+Скрипт соберёт фронтенд и запустит PyInstaller. Результат —
+`desktop\dist\HomeTracker\HomeTracker.exe` (папка `_internal` рядом нужна
+для работы; переносить приложение можно целиком).
 
 ### Запуск и данные
 
-- Двойной клик по `dist\HomeTracker\HomeTracker.exe` — откроется окно
+- Двойной клик по `desktop\dist\HomeTracker\HomeTracker.exe` — откроется окно
   HomeTracker. Сервер поднимается на свободном порту 127.0.0.1 (наружу не
   смотрит).
 - База — `%LOCALAPPDATA%\HomeTracker\data\hometracker.db`. При первом
@@ -155,8 +165,10 @@ PyInstaller. Результат — `dist\HomeTracker\HomeTracker.exe` (папк
 ### Запуск из исходников (без сборки)
 
 ```
-.venv\Scripts\python.exe desktop.py
+backend\.venv\Scripts\python.exe desktop\desktop.py
 ```
+
+(требуются зависимости из `desktop\requirements-desktop.txt`, см. выше)
 
 ## Разработка фронтенда (опционально)
 
@@ -165,7 +177,7 @@ cd frontend
 npm run dev
 ```
 
-Vite поднимется на http://localhost:5173 и проксирует `/api` на бэкенд (его надо запустить отдельно: `python -m uvicorn app.main:app --port 8000`).
+Vite поднимется на http://localhost:5173 и проксирует `/api` на бэкенд (его надо запустить отдельно: `cd backend && .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000`).
 
 ## API
 

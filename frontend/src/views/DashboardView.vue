@@ -273,7 +273,7 @@ function shadcnLegend(t: ReturnType<typeof chartTheme>) {
   <div class="grid gap-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight">Дашборд</h1>
+        <h1 class="text-xl font-semibold tracking-tight">Обзор</h1>
         <p class="text-sm text-muted-foreground">
           {{
             isAll

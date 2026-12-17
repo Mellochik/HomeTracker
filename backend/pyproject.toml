@@ -1,0 +1,27 @@
+[project]
+name = "hometracker-backend"
+version = "1.0.1"
+description = "HomeTracker — учёт коммунальных расходов: FastAPI + SQLAlchemy + SQLite"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi[standard]>=0.115",
+    "openpyxl>=3.1",
+    "sqlalchemy>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.9",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI-зависимости нельзя проверять на «изменяемость по умолчанию»:
+# Depends/Query/Path и т.п. — вызовы, результаты которых мутуются намеренно.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Header", "fastapi.Body", "fastapi.Cookie", "fastapi.File", "fastapi.Form"]

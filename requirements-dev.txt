@@ -1,7 +1,0 @@
-# Зависимости для разработки (тесты). Установка:
-#   pip install -r requirements-dev.txt
-# Запуск тестов:
-#   .venv\Scripts\python.exe -m pytest tests -q
--r requirements.txt
-pytest==9.2.0
-httpx==0.29.0

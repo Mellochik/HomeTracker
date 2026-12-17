@@ -22,7 +22,7 @@ type Tab = "dashboard" | "records" | "tariffs" | "settings"
 const tab = ref<Tab>("dashboard")
 
 const tabs: { id: Tab; label: string; icon: Component }[] = [
-  { id: "dashboard", label: "Дашборд", icon: LayoutDashboardIcon },
+  { id: "dashboard", label: "Обзор", icon: LayoutDashboardIcon },
   { id: "records", label: "Записи", icon: Table2Icon },
   { id: "tariffs", label: "Тарифы", icon: ReceiptTextIcon },
   { id: "settings", label: "Настройки", icon: SettingsIcon },
@@ -36,7 +36,14 @@ onMounted(loadAll)
     <header class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <div class="flex items-center gap-2">
-          <span class="text-xl">🏠</span>
+          <span
+            class="inline-flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground"
+          >
+            <svg viewBox="0 0 32 32" class="size-5" fill="currentColor" aria-hidden="true">
+              <polygon points="16,5.5 4,17.5 28,17.5" />
+              <rect x="7.5" y="17.5" width="17" height="9" />
+            </svg>
+          </span>
           <span class="text-lg font-semibold tracking-tight">HomeTracker</span>
         </div>
         <nav class="ml-auto flex flex-wrap gap-1">
