@@ -447,7 +447,7 @@ wheels = [
 
 [[package]]
 name = "hometracker-backend"
-version = "1.0.1"
+version = "1.0.2"
 source = { virtual = "." }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },

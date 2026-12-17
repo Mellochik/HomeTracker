@@ -1,6 +1,6 @@
 [project]
 name = "hometracker-backend"
-version = "1.0.1"
+version = "1.0.2"
 description = "HomeTracker — учёт коммунальных расходов: FastAPI + SQLAlchemy + SQLite"
 requires-python = ">=3.12"
 dependencies = [
